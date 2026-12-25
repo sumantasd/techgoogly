@@ -1,0 +1,275 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Customer;
+use App\Models\EmailEventRule;
+use App\Models\Project;
+use App\Models\Quotation;
+use App\Services\Email\TransactionalEmailService;
+use App\Services\Finance\FinancialCalculationService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class AdminQuotationController extends Controller
+{
+    public function index(Request $request)
+    {
+        $this->authorize('viewAny', Quotation::class);
+
+        $query = Quotation::with(['customer:id,customer_code,company_name,contact_name', 'project:id,project_code,title', 'invoice:id,quotation_id,invoice_number']);
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('quotation_number', 'like', "%{$search}%")
+                    ->orWhere('title', 'like', "%{$search}%")
+                    ->orWhereHas('customer', fn ($c) => $c->where('company_name', 'like', "%{$search}%")->orWhere('contact_name', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($status = $request->input('status')) {
+            $query->where('status', $status);
+        }
+
+        $quotations = $query->latest('id')->paginate(15)->withQueryString();
+
+        return view('admin.finance.quotations.index', compact('quotations'));
+    }
+
+    public function create()
+    {
+        $this->authorize('create', Quotation::class);
+
+        $customers = Customer::where('status', 'active')->orderBy('company_name')->get(['id', 'customer_code', 'company_name', 'contact_name']);
+        $projects = Project::orderBy('title')->get(['id', 'project_code', 'title', 'customer_id']);
+
+        return view('admin.finance.quotations.create', compact('customers', 'projects'));
+    }
+
+    public function store(Request $request, FinancialCalculationService $calc)
+    {
+        $this->authorize('create', Quotation::class);
+
+        $data = $this->validateQuotation($request);
+        $computed = $calc->computeTotals($data['items'], $data);
+
+        $quotation = DB::transaction(function () use ($data, $computed, $request) {
+            $quotation = Quotation::create([
+                'quotation_number' => Quotation::generateNumber($data['prefix'] ?? 'QTN'),
+                'customer_id' => $data['customer_id'],
+                'project_id' => $data['project_id'] ?? null,
+                'created_by' => $request->user()->id,
+                'title' => $data['title'],
+                'currency' => $data['currency'] ?? 'INR',
+                'subtotal' => $computed['subtotal'],
+                'discount_type' => $computed['discount_type'],
+                'discount_value' => $computed['discount_value'],
+                'discount_amount' => $computed['discount_amount'],
+                'tax_type' => $computed['tax_type'],
+                'cgst_rate' => $computed['cgst_rate'],
+                'sgst_rate' => $computed['sgst_rate'],
+                'igst_rate' => $computed['igst_rate'],
+                'cgst_amount' => $computed['cgst_amount'],
+                'sgst_amount' => $computed['sgst_amount'],
+                'igst_amount' => $computed['igst_amount'],
+                'tax_amount' => $computed['tax_amount'],
+                'grand_total' => $computed['grand_total'],
+                'valid_until' => $data['valid_until'] ?? now()->addDays(15)->toDateString(),
+                'terms_conditions' => $data['terms_conditions'] ?? null,
+                'customer_notes' => $data['customer_notes'] ?? null,
+                'internal_notes' => $data['internal_notes'] ?? null,
+                'status' => 'draft',
+            ]);
+
+            foreach ($computed['items'] as $item) {
+                $quotation->items()->create($item);
+            }
+
+            return $quotation;
+        });
+
+        ActivityLog::record('quotation_created', 'finance', "Created quotation {$quotation->quotation_number}", $quotation);
+
+        return redirect()->route('admin.quotations.show', $quotation)->with('success', "Quotation {$quotation->quotation_number} created.");
+    }
+
+    public function show(Quotation $quotation)
+    {
+        $this->authorize('view', $quotation);
+
+        $quotation->load(['customer', 'project', 'creator', 'responder', 'items', 'invoice']);
+        $activities = ActivityLog::with('user')
+            ->where('subject_type', $quotation->getMorphClass())
+            ->where('subject_id', $quotation->id)
+            ->latest()
+            ->take(20)
+            ->get();
+
+        return view('admin.finance.quotations.show', compact('quotation', 'activities'));
+    }
+
+    public function edit(Quotation $quotation)
+    {
+        $this->authorize('update', $quotation);
+        abort_unless($quotation->isEditable(), 403, 'Accepted or converted quotations cannot be edited.');
+        $quotation->load('items');
+
+        $customers = Customer::where('status', 'active')->orderBy('company_name')->get(['id', 'customer_code', 'company_name', 'contact_name']);
+        $projects = Project::orderBy('title')->get(['id', 'project_code', 'title', 'customer_id']);
+
+        return view('admin.finance.quotations.edit', compact('quotation', 'customers', 'projects'));
+    }
+
+    public function update(Request $request, Quotation $quotation, FinancialCalculationService $calc)
+    {
+        $this->authorize('update', $quotation);
+        abort_unless($quotation->isEditable(), 403, 'Accepted or converted quotations cannot be edited.');
+
+        $data = $this->validateQuotation($request);
+        $computed = $calc->computeTotals($data['items'], $data);
+
+        DB::transaction(function () use ($quotation, $data, $computed) {
+            $quotation->update([
+                'customer_id' => $data['customer_id'],
+                'project_id' => $data['project_id'] ?? null,
+                'title' => $data['title'],
+                'currency' => $data['currency'] ?? 'INR',
+                'subtotal' => $computed['subtotal'],
+                'discount_type' => $computed['discount_type'],
+                'discount_value' => $computed['discount_value'],
+                'discount_amount' => $computed['discount_amount'],
+                'tax_type' => $computed['tax_type'],
+                'cgst_rate' => $computed['cgst_rate'],
+                'sgst_rate' => $computed['sgst_rate'],
+                'igst_rate' => $computed['igst_rate'],
+                'cgst_amount' => $computed['cgst_amount'],
+                'sgst_amount' => $computed['sgst_amount'],
+                'igst_amount' => $computed['igst_amount'],
+                'tax_amount' => $computed['tax_amount'],
+                'grand_total' => $computed['grand_total'],
+                'valid_until' => $data['valid_until'] ?? $quotation->valid_until,
+                'terms_conditions' => $data['terms_conditions'] ?? null,
+                'customer_notes' => $data['customer_notes'] ?? null,
+                'internal_notes' => $data['internal_notes'] ?? null,
+            ]);
+
+            $quotation->items()->delete();
+            foreach ($computed['items'] as $item) {
+                $quotation->items()->create($item);
+            }
+        });
+
+        ActivityLog::record('quotation_updated', 'finance', "Updated quotation {$quotation->quotation_number}", $quotation);
+
+        return redirect()->route('admin.quotations.show', $quotation)->with('success', "Quotation {$quotation->quotation_number} updated.");
+    }
+
+    public function destroy(Quotation $quotation)
+    {
+        $this->authorize('delete', $quotation);
+        $num = $quotation->quotation_number;
+        $quotation->delete();
+
+        ActivityLog::record('quotation_deleted', 'finance', "Deleted draft quotation {$num}");
+
+        return redirect()->route('admin.quotations.index')->with('success', "Draft quotation {$num} deleted.");
+    }
+
+    public function pdf(Quotation $quotation)
+    {
+        $this->authorize('view', $quotation);
+        $quotation->load(['customer', 'project', 'items']);
+
+        return Pdf::loadView('finance.pdf.quotation', compact('quotation'))
+            ->download($quotation->quotation_number . '.pdf');
+    }
+
+    public function send(Quotation $quotation, TransactionalEmailService $emailSvc)
+    {
+        $this->authorize('send', $quotation);
+        $quotation->load(['customer', 'items']);
+
+        if (!$quotation->customer || empty($quotation->customer->email)) {
+            return back()->with('error', 'Customer email address is missing.');
+        }
+
+        EmailEventRule::where('event_key', 'quotation_sent')->update(['is_enabled' => true, 'is_implemented' => true]);
+
+        $pdfBinary = Pdf::loadView('finance.pdf.quotation', compact('quotation'))->output();
+        $tmpRel = 'private/temp/' . $quotation->quotation_number . '.pdf';
+        Storage::disk('local')->put($tmpRel, $pdfBinary);
+        $tmpFull = Storage::disk('local')->path($tmpRel);
+
+        $emailSvc->queueEventEmail(
+            'quotation_sent',
+            $quotation->customer->email,
+            $quotation->customer->contact_name,
+            [
+                'quote_number' => $quotation->quotation_number,
+                'subject' => "Quotation {$quotation->quotation_number}: {$quotation->title}",
+                'cta_text' => 'Review Quotation',
+                'cta_url' => route('client.quotations.show', $quotation),
+                'details' => [
+                    'Quotation Number' => $quotation->quotation_number,
+                    'Total Amount' => $quotation->currency . ' ' . number_format((float) $quotation->grand_total, 2),
+                    'Valid Until' => $quotation->valid_until?->format('d M Y') ?? 'N/A',
+                ],
+            ],
+            'quotation-sent:' . $quotation->id . ':' . now()->timestamp,
+            $quotation,
+            [],
+            [],
+            [['path' => $tmpFull, 'name' => $quotation->quotation_number . '.pdf', 'mime_type' => 'application/pdf']]
+        );
+
+        $quotation->update([
+            'status' => $quotation->status === 'draft' ? 'sent' : $quotation->status,
+            'sent_at' => now(),
+        ]);
+
+        ActivityLog::record('quotation_sent', 'finance', "Sent quotation {$quotation->quotation_number} to {$quotation->customer->email}", $quotation);
+
+        return back()->with('success', "Quotation {$quotation->quotation_number} queued for email delivery to {$quotation->customer->email}.");
+    }
+
+    public function convert(Quotation $quotation, FinancialCalculationService $calc)
+    {
+        $this->authorize('convert', $quotation);
+        abort_unless($quotation->canConvertToInvoice(), 403, 'Only accepted, unconverted quotations can be converted.');
+
+        $invoice = $calc->convertQuotationToInvoice($quotation, request()->user());
+
+        return redirect()->route('admin.invoices.show', $invoice)->with('success', "Converted {$quotation->quotation_number} to Invoice {$invoice->invoice_number}.");
+    }
+
+    private function validateQuotation(Request $request): array
+    {
+        return $request->validate([
+            'prefix' => ['nullable', 'string', 'max:10'],
+            'customer_id' => ['required', Rule::exists('customers', 'id')],
+            'project_id' => ['nullable', Rule::exists('projects', 'id')],
+            'title' => ['required', 'string', 'max:255'],
+            'currency' => ['nullable', Rule::in(['INR', 'USD'])],
+            'discount_type' => ['required', Rule::in(['none', 'percentage', 'fixed'])],
+            'discount_value' => ['nullable', 'numeric', 'min:0'],
+            'tax_type' => ['required', Rule::in(['none', 'cgst_sgst', 'igst'])],
+            'cgst_rate' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'sgst_rate' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'igst_rate' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'valid_until' => ['nullable', 'date'],
+            'terms_conditions' => ['nullable', 'string', 'max:5000'],
+            'customer_notes' => ['nullable', 'string', 'max:2000'],
+            'internal_notes' => ['nullable', 'string', 'max:2000'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.item_name' => ['required', 'string', 'max:255'],
+            'items.*.description' => ['nullable', 'string', 'max:1000'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
+            'items.*.unit_price' => ['required', 'numeric', 'min:0'],
+        ]);
+    }
+}

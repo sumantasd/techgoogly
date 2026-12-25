@@ -1,0 +1,10 @@
+<x-app-layout>
+    <x-solutions.detail-page
+        :solution="$solution"
+        :seo="$seo"
+        :projects="$projects"
+        :industries="$industries"
+        :relatedServices="$relatedServices"
+        :faqs="$faqs"
+    />
+</x-app-layout>
