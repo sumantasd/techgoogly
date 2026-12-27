@@ -24,6 +24,7 @@ class Customer extends Model
         'contact_name',
         'email',
         'phone',
+        'alternate_phone',
         'gstin',
         'billing_address',
         'city',
@@ -96,6 +97,46 @@ class Customer extends Model
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);
+    }
+
+    public function domains(): HasMany
+    {
+        return $this->hasMany(Domain::class);
+    }
+
+    public function hostingServices(): HasMany
+    {
+        return $this->hasMany(HostingService::class);
+    }
+
+    public function apiIntegrations(): HasMany
+    {
+        return $this->hasMany(ApiIntegration::class);
+    }
+
+    public function maintenanceContracts(): HasMany
+    {
+        return $this->hasMany(MaintenanceContract::class);
+    }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class);
+    }
+
+    public function serviceRenewals(): HasMany
+    {
+        return $this->hasMany(ServiceRenewal::class);
+    }
+
+    public function kycProfile(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CustomerKycProfile::class);
+    }
+
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class)->latest('id');
     }
 
     public function isAssignedToPartner(int $channelPartnerId): bool

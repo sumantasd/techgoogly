@@ -225,6 +225,7 @@ class Phase2CustomerPartnerTest extends TestCase
         $this->get('/company/partners')->assertStatus(200);
         $this->get('/work/portfolio')->assertStatus(200);
         auth()->logout();
-        $this->get('/admin/login')->assertStatus(200);
+        $this->get(route('admin.login'))->assertStatus(200);
+        $this->get('/admin/login')->assertStatus(404);
     }
 }

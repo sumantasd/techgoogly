@@ -63,7 +63,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Upload Cover Image</label>
-                    <input type="file" name="cover_image_file" accept=".png,.jpg,.jpeg,.webp" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-violet-50 file:text-violet-700">
+                    <input type="file" name="cover_image_file" accept=".png,.jpg,.jpeg,.webp" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-[#F4511E]">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Or Cover Image URL / Path</label>
@@ -159,7 +159,7 @@
             </div>
         </div>
 
-        <button type="submit" class="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shadow-xs">
+        <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold transition shadow-xs">
             {{ $story->exists ? 'Save Success Story' : 'Publish Success Story' }}
         </button>
     </form>

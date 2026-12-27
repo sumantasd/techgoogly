@@ -7,7 +7,7 @@
             <h1 class="text-xl font-bold text-slate-900">Generic Pages CMS</h1>
             <p class="text-xs text-slate-500 mt-1">Manage static and custom content pages (About, Privacy, Terms, Security).</p>
         </div>
-        <a href="{{ route('admin.cms.pages.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs">+ Create New Page</a>
+        <a href="{{ route('admin.cms.pages.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs">+ Create New Page</a>
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
@@ -30,7 +30,7 @@
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase {{ $page->status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700' }}">{{ $page->status }}</span>
                             </td>
                             <td class="px-6 py-4 text-right space-x-2">
-                                <a href="{{ route('admin.cms.pages.edit', $page) }}" class="text-violet-600 font-bold hover:underline">Edit</a>
+                                <a href="{{ route('admin.cms.pages.edit', $page) }}" class="text-[#F4511E] font-bold hover:underline">Edit</a>
                                 <form action="{{ route('admin.cms.pages.destroy', $page) }}" method="POST" class="inline" onsubmit="return confirm('Delete page?')">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="text-rose-600 font-bold hover:underline">Delete</button>

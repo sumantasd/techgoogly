@@ -13,7 +13,7 @@
                 <span>Applications ({{ $recentApplicationsCount }})</span>
             </a>
             <a href="{{ route('admin.cms.careers.create') }}"
-               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shadow-xs">
+               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold transition shadow-xs">
                 <span>+ Add Opening</span>
             </a>
         </div>
@@ -50,7 +50,7 @@
                                 <div class="font-semibold text-slate-700">{{ $job->employment_type }}</div>
                                 <div class="text-[11px] text-slate-500">{{ $job->work_location }}</div>
                             </td>
-                            <td class="px-6 py-4 font-bold text-violet-700">{{ $job->applications_count }}</td>
+                            <td class="px-6 py-4 font-bold text-[#F4511E]">{{ $job->applications_count }}</td>
                             <td class="px-6 py-4">
                                 <form action="{{ route('admin.cms.careers.toggle', $job) }}" method="POST">
                                     @csrf

@@ -11,7 +11,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="h-full flex items-center justify-center font-sans antialiased text-slate-900 bg-slate-50 selection:bg-violet-600 selection:text-white p-6">
+<body class="h-full flex items-center justify-center font-sans antialiased text-slate-900 bg-slate-50 selection:bg-[#F4511E] selection:text-white p-6">
 
     <div class="w-full max-w-md space-y-8" x-data="{ loading: false }">
         
@@ -61,12 +61,12 @@
                            required 
                            autofocus 
                            placeholder="admin@techgoogly.com"
-                           class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 text-sm font-medium transition shadow-xs">
+                           class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0B1F3A] focus:ring-2 focus:ring-[#0B1F3A]/20 text-sm font-medium transition shadow-xs">
                 </div>
 
                 <button type="submit" 
                         :disabled="loading"
-                        class="w-full py-4 rounded-xl bg-violet-700 hover:bg-violet-800 disabled:opacity-75 text-white font-extrabold text-sm shadow-xl shadow-violet-200 transition duration-200 flex items-center justify-center gap-2 cursor-pointer">
+                        class="w-full py-4 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] disabled:opacity-75 text-white font-extrabold text-sm shadow-xl shadow-orange-200/40 transition duration-200 flex items-center justify-center gap-2 cursor-pointer">
                     <template x-if="!loading">
                         <span>Send Reset Link &rarr;</span>
                     </template>
@@ -77,7 +77,7 @@
             </form>
 
             <div class="text-center pt-2">
-                <a href="{{ route('admin.login') }}" class="text-xs font-bold text-violet-700 hover:text-violet-900 transition">
+                <a href="{{ route('admin.login') }}" class="text-xs font-bold text-[#F4511E] hover:text-[#D93D0E] transition">
                     &larr; Back to Admin Sign In
                 </a>
             </div>

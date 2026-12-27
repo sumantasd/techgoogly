@@ -141,12 +141,12 @@
         </div>
 
         <label class="flex items-center gap-2.5 pt-2 cursor-pointer">
-            <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $pricing->is_featured ?? (($prefillTier ?? '') === 'medium'))) class="rounded border-slate-300 text-violet-600">
+            <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $pricing->is_featured ?? (($prefillTier ?? '') === 'medium'))) class="rounded border-slate-300 text-[#F4511E]">
             <span class="text-xs font-bold text-slate-800">Mark as Recommended Tier</span>
         </label>
 
         <div class="pt-3 border-t border-slate-100">
-            <button type="submit" class="w-full py-2.5 px-5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm transition">
+            <button type="submit" class="w-full py-2.5 px-5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold shadow-sm transition">
                 Save Pricing Package
             </button>
         </div>

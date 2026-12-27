@@ -16,6 +16,7 @@ class SendZohoCpaasEmailJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 4;
+    public int $timeout = 60;
     public array $backoff = [30, 120, 300];
 
     public function __construct(
@@ -27,7 +28,7 @@ class SendZohoCpaasEmailJob implements ShouldQueue
     public function handle(ZohoCpaasEmailService $zoho): void
     {
         $log = EmailLog::find($this->emailLogId);
-        if (!$log || $log->status === 'accepted') {
+        if (!$log || in_array($log->status, ['accepted', 'delivered'], true)) {
             return;
         }
 

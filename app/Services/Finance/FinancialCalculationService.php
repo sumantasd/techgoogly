@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Quotation;
 use App\Models\Receipt;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -205,6 +206,7 @@ class FinancialCalculationService
                 'payment_date' => $data['payment_date'] ?? now()->toDateString(),
                 'status' => 'pending',
                 'internal_notes' => $data['internal_notes'] ?? null,
+                'proof_path' => $data['proof_path'] ?? null,
             ]);
 
             ActivityLog::record(
@@ -260,6 +262,45 @@ class FinancialCalculationService
                 'paid_at' => $newStatus === 'paid' ? now() : null,
             ]);
 
+            if ($newStatus === 'paid' && $lockedInvoice->project_milestone_id) {
+                $milestone = \App\Models\ProjectMilestone::lockForUpdate()->find($lockedInvoice->project_milestone_id);
+                if ($milestone && $milestone->payment_status !== 'paid') {
+                    $milestone->update([
+                        'payment_status' => 'paid',
+                        'paid_at' => now(),
+                    ]);
+                }
+            }
+
+            if ($newStatus === 'paid' && $lockedInvoice->billable_type && $lockedInvoice->billable_id) {
+                $billable = $lockedInvoice->billable()->lockForUpdate()->first();
+                if ($billable && ($billable->status ?? null) === 'pending_payment') {
+                    $billable->update(['status' => 'active']);
+                }
+            }
+
+            if ($newStatus === 'paid' && $lockedInvoice->service_renewal_id) {
+                $renewal = \App\Models\ServiceRenewal::with('renewable')->lockForUpdate()->find($lockedInvoice->service_renewal_id);
+                if ($renewal) {
+                    $renewal->update([
+                        'payment_status' => 'paid',
+                        'status' => 'renewed',
+                        'reminders_stopped_at' => now(),
+                        'stop_reason' => 'paid',
+                        'renewed_at' => now(),
+                    ]);
+                    if ($renewal->renewable
+                        && !in_array($renewal->service_category, ['maintenance_monthly', 'maintenance_quarterly', 'maintenance_half_yearly', 'amc_yearly'], true)
+                        && isset($renewal->renewable->expiry_date)
+                        && $renewal->next_expiry_date) {
+                        $renewal->renewable->update([
+                            'expiry_date' => $renewal->next_expiry_date->toDateString(),
+                            'status' => 'active',
+                        ]);
+                    }
+                }
+            }
+
             if ($lockedPayment->receipt === null) {
                 $receipt = Receipt::create([
                     'receipt_number' => Receipt::generateNumber(),
@@ -290,5 +331,253 @@ class FinancialCalculationService
 
             return $lockedPayment->fresh(['receipt', 'invoice']);
         });
+    }
+
+    /**
+     * Resolve official Tech Googly branding and DomPDF-compatible logo data URI from SiteSetting.
+     */
+    public function getPdfBrandingData(): array
+    {
+        $settings = SiteSetting::where('group', 'general')
+            ->whereIn('key', ['site_name', 'tagline', 'contact_email', 'contact_phone', 'office_address', 'header_logo'])
+            ->pluck('value', 'key');
+
+        $logoRel = ltrim((string) ($settings['header_logo'] ?? 'uploads/cms/20220630-181216-3-1787769225.webp'), '/');
+        $logoFullPath = storage_path('app/public/' . $logoRel);
+        $logoDataUri = null;
+
+        if (is_file($logoFullPath)) {
+            $ext = strtolower(pathinfo($logoFullPath, PATHINFO_EXTENSION));
+            if ($ext === 'webp' && function_exists('imagecreatefromwebp')) {
+                $im = @imagecreatefromwebp($logoFullPath);
+                if ($im) {
+                    imagesavealpha($im, true);
+                    ob_start();
+                    imagepng($im);
+                    $pngData = ob_get_clean();
+                    imagedestroy($im);
+                    if ($pngData) {
+                        $logoDataUri = 'data:image/png;base64,' . base64_encode($pngData);
+                    }
+                }
+            } elseif (in_array($ext, ['png', 'jpg', 'jpeg', 'gif'], true)) {
+                $mime = $ext === 'jpg' ? 'jpeg' : $ext;
+                $raw = @file_get_contents($logoFullPath);
+                if ($raw !== false) {
+                    $logoDataUri = "data:image/{$mime};base64," . base64_encode($raw);
+                }
+            }
+        }
+
+        $appHost = parse_url((string) config('app.url', ''), PHP_URL_HOST);
+        $website = ($appHost && !in_array($appHost, ['localhost', '127.0.0.1'], true))
+            ? $appHost
+            : 'www.techgoogly.com';
+
+        return [
+            'company_name' => strtoupper((string) ($settings['site_name'] ?? 'TECH GOOGLY')),
+            'tagline' => (string) ($settings['tagline'] ?? 'Innovation For You'),
+            'email' => (string) ($settings['contact_email'] ?? 'info@techgoogly.com'),
+            'phone' => (string) ($settings['contact_phone'] ?? '+91 6295710238'),
+            'address' => (string) ($settings['office_address'] ?? 'Ranaghat, Nadia, West Bengal, India'),
+            'website' => $website,
+            'logo_data_uri' => $logoDataUri,
+        ];
+    }
+
+    /**
+     * Prepare centralized, consistent data for Invoice PDF rendering (Admin, Client Portal, and Email).
+     */
+    public function getInvoicePdfData(Invoice $invoice): array
+    {
+        $invoice->loadMissing([
+            'customer',
+            'project',
+            'quotation',
+            'projectMilestone',
+            'serviceRenewal',
+            'items',
+            'payments.receipt',
+        ]);
+
+        $branding = $this->getPdfBrandingData();
+        $financeSettings = SiteSetting::whereIn('group', ['finance', 'billing', 'bank'])
+            ->pluck('value', 'key');
+
+        $isTaxInvoice = (float) $invoice->tax_amount > 0 || !empty($financeSettings['company_gstin']);
+        $documentTitle = $invoice->status === 'draft'
+            ? 'PROFORMA INVOICE'
+            : ($isTaxInvoice ? 'TAX INVOICE' : 'INVOICE');
+
+        $currency = $invoice->currency ?: 'INR';
+        $amountInWords = $this->amountInWords((float) $invoice->grand_total, $currency);
+
+        $latestPayment = $invoice->payments
+            ->where('status', 'verified')
+            ->sortByDesc('id')
+            ->first();
+
+        // Generate genuine scannable UPI QR code when UPI ID is configured and balance is due
+        $upiQrDataUri = null;
+        $upiId = trim((string) ($financeSettings['upi_id'] ?? ''));
+        $balanceDue = round((float) $invoice->balance_due, 2);
+        if ($upiId !== '' && $balanceDue > 0 && strtoupper($currency) === 'INR') {
+            $payeeName = rawurlencode((string) ($financeSettings['bank_account_name'] ?? $branding['company_name'] ?? 'Tech Googly'));
+            $note = rawurlencode($invoice->invoice_number);
+            $upiUri = "upi://pay?pa={$upiId}&pn={$payeeName}&am=" . number_format($balanceDue, 2, '.', '') . "&cu=INR&tn={$note}";
+            $qrOptions = new \chillerlan\QRCode\QROptions([
+                'outputType' => \chillerlan\QRCode\Output\QRGdImagePNG::class,
+                'eccLevel' => \chillerlan\QRCode\Common\EccLevel::M,
+                'scale' => 5,
+                'imageBase64' => true,
+            ]);
+            $upiQrDataUri = (new \chillerlan\QRCode\QRCode($qrOptions))->render($upiUri);
+        }
+
+        // Resolve optional uploaded Authorized Signature image from SiteSetting
+        $signatureDataUri = null;
+        $sigRel = ltrim((string) ($financeSettings['signature_image'] ?? ''), '/');
+        if ($sigRel !== '') {
+            $sigFull = storage_path('app/public/' . $sigRel);
+            if (is_file($sigFull)) {
+                $ext = strtolower(pathinfo($sigFull, PATHINFO_EXTENSION));
+                $mime = $ext === 'jpg' ? 'jpeg' : $ext;
+                $raw = @file_get_contents($sigFull);
+                if ($raw !== false && in_array($mime, ['png', 'jpeg', 'gif'], true)) {
+                    $signatureDataUri = "data:image/{$mime};base64," . base64_encode($raw);
+                }
+            }
+        }
+
+        return [
+            'invoice' => $invoice,
+            'branding' => $branding,
+            'financeSettings' => $financeSettings,
+            'isTaxInvoice' => $isTaxInvoice,
+            'documentTitle' => $documentTitle,
+            'amountInWords' => $amountInWords,
+            'latestPayment' => $latestPayment,
+            'upiQrDataUri' => $upiQrDataUri,
+            'signatureDataUri' => $signatureDataUri,
+        ];
+    }
+
+    /**
+     * Convert a monetary amount into words (Indian numbering for INR, International for USD).
+     */
+    public function amountInWords(float $amount, string $currency = 'INR'): string
+    {
+        $amount = max(0.0, round($amount, 2));
+        $whole = (int) floor($amount);
+        $fraction = (int) round(($amount - $whole) * 100);
+        if ($fraction >= 100) {
+            $whole += 1;
+            $fraction = 0;
+        }
+
+        $isInr = strtoupper($currency) === 'INR';
+        $majorLabel = $isInr ? 'Indian Rupees' : 'US Dollars';
+        $minorLabel = $isInr ? 'Paise' : 'Cents';
+
+        $wholeWords = $whole === 0
+            ? 'Zero'
+            : ($isInr ? $this->numberToIndianWords($whole) : $this->numberToWesternWords($whole));
+
+        $result = "{$majorLabel} {$wholeWords}";
+        if ($fraction > 0) {
+            $fracWords = $this->numberToTwoDigitWords($fraction);
+            $result .= " and {$fracWords} {$minorLabel}";
+        }
+
+        return $result . ' Only';
+    }
+
+    private function numberToIndianWords(int $num): string
+    {
+        $parts = [];
+        if ($num >= 10000000) {
+            $crores = intdiv($num, 10000000);
+            $parts[] = $this->numberToIndianWords($crores) . ' Crore';
+            $num %= 10000000;
+        }
+        if ($num >= 100000) {
+            $lakhs = intdiv($num, 100000);
+            $parts[] = $this->numberToTwoDigitWords($lakhs) . ' Lakh';
+            $num %= 100000;
+        }
+        if ($num >= 1000) {
+            $thousands = intdiv($num, 1000);
+            $parts[] = $this->numberToTwoDigitWords($thousands) . ' Thousand';
+            $num %= 1000;
+        }
+        if ($num >= 100) {
+            $hundreds = intdiv($num, 100);
+            $parts[] = $this->numberToTwoDigitWords($hundreds) . ' Hundred';
+            $num %= 100;
+        }
+        if ($num > 0) {
+            $parts[] = $this->numberToTwoDigitWords($num);
+        }
+
+        return implode(' ', $parts);
+    }
+
+    private function numberToWesternWords(int $num): string
+    {
+        $scales = [
+            1000000000 => 'Billion',
+            1000000 => 'Million',
+            1000 => 'Thousand',
+        ];
+        $parts = [];
+        foreach ($scales as $divisor => $label) {
+            if ($num >= $divisor) {
+                $chunk = intdiv($num, $divisor);
+                $parts[] = $this->numberToHundredsWords($chunk) . ' ' . $label;
+                $num %= $divisor;
+            }
+        }
+        if ($num > 0) {
+            $parts[] = $this->numberToHundredsWords($num);
+        }
+
+        return implode(' ', $parts);
+    }
+
+    private function numberToHundredsWords(int $num): string
+    {
+        $parts = [];
+        if ($num >= 100) {
+            $parts[] = $this->numberToTwoDigitWords(intdiv($num, 100)) . ' Hundred';
+            $num %= 100;
+        }
+        if ($num > 0) {
+            $parts[] = $this->numberToTwoDigitWords($num);
+        }
+
+        return implode(' ', $parts);
+    }
+
+    private function numberToTwoDigitWords(int $num): string
+    {
+        $ones = [
+            0 => '', 1 => 'One', 2 => 'Two', 3 => 'Three', 4 => 'Four',
+            5 => 'Five', 6 => 'Six', 7 => 'Seven', 8 => 'Eight', 9 => 'Nine',
+            10 => 'Ten', 11 => 'Eleven', 12 => 'Twelve', 13 => 'Thirteen', 14 => 'Fourteen',
+            15 => 'Fifteen', 16 => 'Sixteen', 17 => 'Seventeen', 18 => 'Eighteen', 19 => 'Nineteen',
+        ];
+        $tens = [
+            2 => 'Twenty', 3 => 'Thirty', 4 => 'Forty', 5 => 'Fifty',
+            6 => 'Sixty', 7 => 'Seventy', 8 => 'Eighty', 9 => 'Ninety',
+        ];
+
+        if ($num < 20) {
+            return $ones[$num] ?? '';
+        }
+
+        $t = intdiv($num, 10);
+        $o = $num % 10;
+
+        return $tens[$t] . ($o > 0 ? ' ' . $ones[$o] : '');
     }
 }

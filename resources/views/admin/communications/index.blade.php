@@ -45,12 +45,33 @@
     </div>
 
     <!-- Stats Row -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">Total Logged</div><div class="text-2xl font-extrabold text-[#0B1F3A]">{{ $stats['total'] }}</div></div>
-        <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">API Accepted</div><div class="text-2xl font-extrabold text-emerald-600">{{ $stats['accepted'] }}</div></div>
-        <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">Queued / Sending</div><div class="text-2xl font-extrabold text-amber-600">{{ $stats['queued'] }}</div></div>
+        <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">Queued</div><div class="text-2xl font-extrabold text-amber-600">{{ $stats['queued'] }}</div></div>
+        <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">Processing</div><div class="text-2xl font-extrabold text-sky-600">{{ $stats['processing'] ?? 0 }}</div></div>
+        <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">API Accepted</div><div class="text-2xl font-extrabold text-indigo-600">{{ $stats['accepted'] }}</div></div>
+        <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">Delivered</div><div class="text-2xl font-extrabold text-emerald-600">{{ $stats['delivered'] ?? 0 }}</div></div>
+        <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">Bounced</div><div class="text-2xl font-extrabold text-orange-600">{{ $stats['bounced'] ?? 0 }}</div></div>
         <div class="bg-white rounded-2xl border border-[#E8ECF3] p-4"><div class="text-xs text-slate-500">Failed</div><div class="text-2xl font-extrabold text-red-600">{{ $stats['failed'] }}</div></div>
     </div>
+
+    @if(isset($queueSummary) && $queueSummary['connection'] === 'database' && $queueSummary['pending_jobs'] > 0)
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900">
+            <div>
+                <strong>Queue Worker Notice:</strong>
+                <span class="font-mono font-bold">{{ $queueSummary['pending_jobs'] }}</span> job(s) are waiting in the database queue (`QUEUE_CONNECTION=database`). Start a worker (`php artisan queue:work --tries=4`) or run them manually.
+                @if($queueSummary['failed_jobs'] > 0)
+                    <span class="text-red-700 font-bold ml-1">Failed jobs table: {{ $queueSummary['failed_jobs'] }}.</span>
+                @endif
+            </div>
+            <form method="POST" action="{{ route('admin.communications.process-queue') }}">
+                @csrf
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#172B45] text-white font-bold text-xs whitespace-nowrap cursor-pointer">
+                    Process Pending Queue
+                </button>
+            </form>
+        </div>
+    @endif
 
     <!-- Delivery Logs -->
     <div id="logs" class="bg-white rounded-2xl border border-[#E8ECF3] shadow-sm overflow-x-auto">
@@ -59,8 +80,8 @@
             <form method="GET" class="flex gap-2">
                 <select name="status" class="rounded-lg border border-[#E8ECF3] px-2.5 py-1.5 text-xs">
                     <option value="">All Statuses</option>
-                    @foreach(['queued','sending','accepted','failed','skipped'] as $s)
-                        <option value="{{ $s }}" @selected(request('status') === $s)>{{ ucfirst($s) }}</option>
+                    @foreach(['queued' => 'Queued', 'sending' => 'Processing', 'accepted' => 'API Accepted', 'delivered' => 'Delivered', 'bounced' => 'Bounced', 'failed' => 'Failed', 'skipped' => 'Skipped'] as $sVal => $sLabel)
+                        <option value="{{ $sVal }}" @selected(request('status') === $sVal)>{{ $sLabel }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#0B1F3A] text-white text-xs font-bold">Filter</button>
@@ -85,8 +106,27 @@
                         </td>
                         <td class="px-4 py-3 text-slate-700">{{ $log->subject }}</td>
                         <td class="px-4 py-3">
-                            <span class="px-2 py-0.5 rounded-full font-bold {{ $log->status === 'accepted' ? 'bg-emerald-50 text-emerald-700' : ($log->status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700') }}">
-                                {{ $log->status }} ({{ $log->attempts }})
+                            @php
+                                $statusLabel = match ($log->status) {
+                                    'accepted' => 'API Accepted',
+                                    'delivered' => 'Delivered',
+                                    'bounced' => 'Bounced',
+                                    'sending' => 'Processing',
+                                    'queued' => 'Queued',
+                                    'failed' => 'Failed',
+                                    default => ucfirst((string) $log->status),
+                                };
+                                $statusClass = match ($log->status) {
+                                    'delivered' => 'bg-emerald-50 text-emerald-700',
+                                    'accepted' => 'bg-indigo-50 text-indigo-700',
+                                    'bounced' => 'bg-orange-50 text-orange-700',
+                                    'failed' => 'bg-red-50 text-red-700',
+                                    'sending' => 'bg-sky-50 text-sky-700',
+                                    default => 'bg-amber-50 text-amber-700',
+                                };
+                            @endphp
+                            <span class="px-2 py-0.5 rounded-full font-bold {{ $statusClass }}">
+                                {{ $statusLabel }} &bull; Attempts: {{ $log->attempts }}
                             </span>
                             @if($log->error_message)
                                 <div class="text-[11px] text-red-600 mt-1">{{ $log->error_message }}</div>

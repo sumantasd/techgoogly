@@ -11,7 +11,7 @@
     <div class="w-full max-w-md bg-white rounded-3xl border border-[#E8ECF3] shadow-xl p-8 space-y-6">
         <div class="space-y-2 text-center">
             <a href="{{ route('home') }}" class="inline-flex justify-center">
-                <x-logo type="full" class="h-9 w-auto" />
+                <x-admin-logo class="h-11 w-auto" />
             </a>
             <h1 class="text-2xl font-extrabold text-[#0B1F3A] pt-2">Set Up Your Account Password</h1>
             @if($valid)
@@ -41,20 +41,64 @@
 
                 <div>
                     <label for="password" class="block text-xs font-bold uppercase tracking-wider text-[#0B1F3A] mb-1.5">New Password</label>
-                    <input id="password" type="password" name="password" required minlength="8"
-                           class="w-full rounded-xl border border-[#E8ECF3] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F4511E]">
+                    <div class="relative">
+                        <input id="password" type="password" name="password" required minlength="8" autocomplete="new-password"
+                               class="w-full rounded-xl border border-[#E8ECF3] pl-4 pr-11 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F4511E]">
+                        <button type="button" data-password-toggle="password" aria-label="Show password" title="Show password" aria-pressed="false"
+                                class="absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400 hover:text-[#0B1F3A] focus:outline-none cursor-pointer">
+                            <svg data-eye-open xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <svg data-eye-closed xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.829M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.748 9.748 0 01-2.162 3.516M6.228 6.228A9.956 9.956 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.48 0 2.885-.322 4.15-.9" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <div>
                     <label for="password_confirmation" class="block text-xs font-bold uppercase tracking-wider text-[#0B1F3A] mb-1.5">Confirm Password</label>
-                    <input id="password_confirmation" type="password" name="password_confirmation" required minlength="8"
-                           class="w-full rounded-xl border border-[#E8ECF3] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F4511E]">
+                    <div class="relative">
+                        <input id="password_confirmation" type="password" name="password_confirmation" required minlength="8" autocomplete="new-password"
+                               class="w-full rounded-xl border border-[#E8ECF3] pl-4 pr-11 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F4511E]">
+                        <button type="button" data-password-toggle="password_confirmation" aria-label="Show password" title="Show password" aria-pressed="false"
+                                class="absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400 hover:text-[#0B1F3A] focus:outline-none cursor-pointer">
+                            <svg data-eye-open xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <svg data-eye-closed xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.829M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.748 9.748 0 01-2.162 3.516M6.228 6.228A9.956 9.956 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.48 0 2.885-.322 4.15-.9" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
-                <button type="submit" class="w-full py-3.5 rounded-full bg-[#F4511E] hover:bg-[#E04312] text-white font-bold text-sm shadow-lg shadow-[#F4511E]/25 transition">
+                <button type="submit" class="w-full py-3.5 rounded-full bg-[#F4511E] hover:bg-[#E04312] text-white font-bold text-sm shadow-lg shadow-[#F4511E]/25 transition cursor-pointer">
                     Activate Account &amp; Sign In
                 </button>
             </form>
+
+            <script>
+                document.querySelectorAll('[data-password-toggle]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var input = document.getElementById(btn.getAttribute('data-password-toggle'));
+                        if (!input) return;
+                        var show = input.type === 'password';
+                        input.type = show ? 'text' : 'password';
+                        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                        btn.setAttribute('title', show ? 'Hide password' : 'Show password');
+                        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                        var openIcon = btn.querySelector('[data-eye-open]');
+                        var closedIcon = btn.querySelector('[data-eye-closed]');
+                        if (openIcon && closedIcon) {
+                            openIcon.classList.toggle('hidden', show);
+                            closedIcon.classList.toggle('hidden', !show);
+                        }
+                    });
+                });
+            </script>
         @endif
     </div>
 </body>

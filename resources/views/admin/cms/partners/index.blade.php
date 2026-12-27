@@ -8,7 +8,7 @@
             <p class="text-xs text-slate-500 mt-1">Manage verified partner profiles, logos, categories, and active status.</p>
         </div>
         <a href="{{ route('admin.cms.partners.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shadow-xs">
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold transition shadow-xs">
             <span>+ Add Partner</span>
         </a>
     </div>

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 class AdminAuthController extends Controller
 {
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
         if (Auth::check()) {
             $user = Auth::user();
@@ -25,7 +25,11 @@ class AdminAuthController extends Controller
             Auth::logout();
         }
 
-        return view('admin.login');
+        if ($request->routeIs('admin.login')) {
+            return view('admin.login');
+        }
+
+        return view('auth.portal-login');
     }
 
     public function login(Request $request)
@@ -76,6 +80,9 @@ class AdminAuthController extends Controller
     public function logout(Request $request)
     {
         $user = Auth::user();
+        $isAdminPortal = $request->routeIs('admin.logout')
+            || ($user && in_array($user->normalizedLegacyRole(), ['admin', 'staff'], true));
+
         if ($user) {
             ActivityLog::record('logout', 'auth', 'User signed out: ' . $user->email, $user, [], $user->id);
         }
@@ -83,6 +90,10 @@ class AdminAuthController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if ($isAdminPortal && \Illuminate\Support\Facades\Route::has('admin.login')) {
+            return redirect()->route('admin.login');
+        }
 
         return redirect()->route('login');
     }
@@ -165,7 +176,11 @@ class AdminAuthController extends Controller
 
                 ActivityLog::record('password_reset_completed', 'auth', 'Password reset completed for ' . $user->email, $user, [], $user->id);
 
-                return redirect()->route('login')->with('status', 'Password reset successfully! Please sign in with your new credentials.');
+                $redirectRoute = (in_array($user->normalizedLegacyRole(), ['admin', 'staff'], true) && \Illuminate\Support\Facades\Route::has('admin.login'))
+                    ? 'admin.login'
+                    : 'login';
+
+                return redirect()->route($redirectRoute)->with('status', 'Password reset successfully! Please sign in with your new credentials.');
             }
         }
 

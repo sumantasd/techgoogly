@@ -8,7 +8,7 @@
             <p class="text-xs text-slate-500 mt-1">Manage independent customer transformation stories, verified outcomes, and approved testimonials.</p>
         </div>
         <a href="{{ route('admin.cms.success-stories.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shadow-xs">
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold transition shadow-xs">
             <span>+ Add Success Story</span>
         </a>
     </div>
@@ -54,7 +54,7 @@
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="inline-flex items-center gap-2">
-                                    <a href="{{ route('work.success-stories.show', $story->slug) }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-bold">View</a>
+                                    <a href="{{ route('work.success-stories.show', $story->slug) }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#F4511E] font-bold">View</a>
                                     <a href="{{ route('admin.cms.success-stories.edit', $story) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Edit</a>
                                     <form action="{{ route('admin.cms.success-stories.destroy', $story) }}" method="POST" onsubmit="return confirm('Delete this success story?');">
                                         @csrf

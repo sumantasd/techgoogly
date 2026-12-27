@@ -29,7 +29,7 @@
 
         <div>
             <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Client / Company Name *</label>
-            <input type="text" name="name" value="{{ old('name', $clientLogo->name) }}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-violet-600">
+            <input type="text" name="name" value="{{ old('name', $clientLogo->name) }}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#0B1F3A]">
         </div>
 
         <div>
@@ -39,29 +39,29 @@
                     <img src="{{ $clientLogo->logo_url }}" alt="{{ $clientLogo->name }}" class="max-h-full max-w-full object-contain">
                 </div>
             @endif
-            <input type="file" name="logo" {{ $clientLogo->exists ? '' : 'required' }} accept=".png,.jpg,.jpeg,.webp,.svg" class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
+            <input type="file" name="logo" {{ $clientLogo->exists ? '' : 'required' }} accept=".png,.jpg,.jpeg,.webp,.svg" class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-[#F4511E] hover:file:bg-orange-100">
         </div>
 
         <div>
             <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Website URL (Optional)</label>
-            <input type="url" name="website_url" value="{{ old('website_url', $clientLogo->website_url) }}" placeholder="https://example.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:border-violet-600">
+            <input type="url" name="website_url" value="{{ old('website_url', $clientLogo->website_url) }}" placeholder="https://example.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:border-[#0B1F3A]">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
             <div>
                 <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Display Order</label>
-                <input type="number" name="sort_order" min="0" value="{{ old('sort_order', $clientLogo->sort_order ?? 0) }}" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:border-violet-600">
+                <input type="number" name="sort_order" min="0" value="{{ old('sort_order', $clientLogo->sort_order ?? 0) }}" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:border-[#0B1F3A]">
             </div>
             <div class="pt-5">
                 <label class="inline-flex items-center gap-2.5 cursor-pointer">
-                    <input type="checkbox" name="is_active" value="1" {{ old('is_active', $clientLogo->is_active ?? true) ? 'checked' : '' }} class="w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-600">
+                    <input type="checkbox" name="is_active" value="1" {{ old('is_active', $clientLogo->is_active ?? true) ? 'checked' : '' }} class="w-4 h-4 rounded border-slate-300 text-[#F4511E] focus:ring-[#0B1F3A]">
                     <span class="text-xs font-bold text-slate-700 uppercase">Active on Homepage</span>
                 </label>
             </div>
         </div>
 
         <div class="pt-2">
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shadow-xs">
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold transition shadow-xs">
                 {{ $clientLogo->exists ? 'Save Changes' : 'Upload Client Logo' }}
             </button>
         </div>

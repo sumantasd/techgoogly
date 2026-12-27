@@ -18,7 +18,7 @@
             <h1 class="text-xl font-bold text-slate-900">Central Media Library</h1>
             <p class="text-xs text-slate-500 mt-1">Upload once, reuse anywhere across Header, Footer, Services, Blog, Portfolio &amp; Pages.</p>
         </div>
-        <button type="button" @click="uploadOpen = true" class="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs">
+        <button type="button" @click="uploadOpen = true" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             <span>+ Upload Media</span>
         </button>
@@ -48,7 +48,7 @@
     <!-- Media Visual Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
         @forelse($mediaItems as $media)
-            <div class="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:border-violet-300 hover:shadow-md transition flex flex-col justify-between">
+            <div class="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:border-orange-200 hover:shadow-md transition flex flex-col justify-between">
                 <div class="aspect-square bg-slate-50 overflow-hidden relative flex items-center justify-center border-b border-slate-100">
                     @if(str_contains($media->mime_type, 'image') || str_contains($media->mime_type, 'svg'))
                         <img src="{{ asset('storage/' . $media->path) }}" alt="{{ $media->alt_text }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
@@ -56,7 +56,7 @@
                         <span class="text-xs font-mono uppercase text-slate-500">{{ pathinfo($media->file_name, PATHINFO_EXTENSION) }}</span>
                     @endif
                     <div class="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2">
-                        <button type="button" @click="openEdit({{ json_encode($media) }})" class="p-2 bg-white text-slate-800 rounded-lg hover:bg-violet-600 hover:text-white transition" title="Edit Metadata">
+                        <button type="button" @click="openEdit({{ json_encode($media) }})" class="p-2 bg-white text-slate-800 rounded-lg hover:bg-[#D93D0E] hover:text-white transition" title="Edit Metadata">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 012.828 0L20.586 7a2 2 0 010 2.828l-8.586 8.586z"/></svg>
                         </button>
                         <form action="{{ route('admin.cms.media.destroy', $media) }}" method="POST" class="inline" onsubmit="return confirm('Delete this media file?')">
@@ -105,7 +105,7 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="uploadOpen = false" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-violet-600 text-white text-xs font-bold rounded-xl">Upload File</button>
+                    <button type="submit" class="px-5 py-2 bg-[#F4511E] text-white text-xs font-bold rounded-xl">Upload File</button>
                 </div>
             </form>
         </div>
@@ -130,7 +130,7 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="editOpen = false" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-violet-600 text-white text-xs font-bold rounded-xl">Save Changes</button>
+                    <button type="submit" class="px-5 py-2 bg-[#F4511E] text-white text-xs font-bold rounded-xl">Save Changes</button>
                 </div>
             </form>
         </div>

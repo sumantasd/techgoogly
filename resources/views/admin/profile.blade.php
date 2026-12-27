@@ -23,12 +23,12 @@
                 @csrf
                 <div class="space-y-1.5">
                     <label for="name" class="block font-bold text-slate-700 uppercase font-mono">Administrator Name</label>
-                    <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-violet-600 text-sm">
+                    <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-[#0B1F3A] text-sm">
                 </div>
 
                 <div class="space-y-1.5">
                     <label for="email" class="block font-bold text-slate-700 uppercase font-mono">Admin Email Address</label>
-                    <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-violet-600 text-sm">
+                    <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" required class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-[#0B1F3A] text-sm">
                 </div>
 
                 <div class="space-y-1.5">
@@ -37,7 +37,7 @@
                 </div>
 
                 <div class="pt-2">
-                    <button type="submit" class="px-5 py-3 rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-extrabold text-xs shadow transition">
+                    <button type="submit" class="px-5 py-3 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white font-extrabold text-xs shadow transition">
                         Update Profile Details
                     </button>
                 </div>
@@ -55,17 +55,17 @@
                 @csrf
                 <div class="space-y-1.5">
                     <label for="current_password" class="block font-bold text-slate-700 uppercase font-mono">Current Password</label>
-                    <input type="password" id="current_password" name="current_password" required placeholder="••••••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-violet-600 text-sm">
+                    <input type="password" id="current_password" name="current_password" required placeholder="••••••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-[#0B1F3A] text-sm">
                 </div>
 
                 <div class="space-y-1.5">
                     <label for="password" class="block font-bold text-slate-700 uppercase font-mono">New Password</label>
-                    <input type="password" id="password" name="password" required placeholder="••••••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-violet-600 text-sm">
+                    <input type="password" id="password" name="password" required placeholder="••••••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-[#0B1F3A] text-sm">
                 </div>
 
                 <div class="space-y-1.5">
                     <label for="password_confirmation" class="block font-bold text-slate-700 uppercase font-mono">Confirm New Password</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation" required placeholder="••••••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-violet-600 text-sm">
+                    <input type="password" id="password_confirmation" name="password_confirmation" required placeholder="••••••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-medium text-slate-900 focus:outline-none focus:border-[#0B1F3A] text-sm">
                 </div>
 
                 <div class="pt-2">
@@ -100,7 +100,7 @@
                         <tr class="hover:bg-slate-50 transition">
                             <td class="py-3.5 px-4 font-bold text-slate-900">{{ $u->name }}</td>
                             <td class="py-3.5 px-4 font-mono text-slate-600">{{ $u->email }}</td>
-                            <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 font-mono font-bold text-[10px]">{{ $u->role }}</span></td>
+                            <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full bg-orange-100 text-[#0B1F3A] font-mono font-bold text-[10px]">{{ $u->role }}</span></td>
                             <td class="py-3.5 px-4 text-right font-mono text-slate-400">{{ $u->created_at->format('M d, Y') }}</td>
                         </tr>
                     @endforeach

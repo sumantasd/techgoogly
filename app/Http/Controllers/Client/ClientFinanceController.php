@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Quotation;
 use App\Models\Receipt;
+use App\Services\Finance\FinancialCalculationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,16 +36,21 @@ class ClientFinanceController extends Controller
         return view('client.finance.quotation-show', compact('quotation'));
     }
 
-    public function quotationPdf(Quotation $quotation)
+    public function quotationPdf(Quotation $quotation, FinancialCalculationService $calc)
     {
         $this->authorize('view', $quotation);
         $quotation->load(['customer', 'project', 'items']);
 
-        return Pdf::loadView('finance.pdf.quotation', compact('quotation'))
+        $branding = $calc->getPdfBrandingData();
+        $amountInWords = $calc->amountInWords((float) $quotation->grand_total, $quotation->currency);
+
+        return Pdf::loadView('finance.pdf.quotation', compact('quotation', 'branding', 'amountInWords'))
+            ->setPaper('a4', 'portrait')
+            ->setOption('isPhpEnabled', true)
             ->download($quotation->quotation_number . '.pdf');
     }
 
-    public function respondQuotation(Request $request, Quotation $quotation)
+    public function respondQuotation(Request $request, Quotation $quotation, \App\Services\Finance\QuotationWorkflowService $workflow)
     {
         $this->authorize('respond', $quotation);
 
@@ -53,19 +59,7 @@ class ClientFinanceController extends Controller
             'rejection_reason' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $quotation->update([
-            'status' => $data['decision'],
-            'responded_at' => now(),
-            'responded_by_user_id' => $request->user()->id,
-            'rejection_reason' => $data['decision'] === 'rejected' ? ($data['rejection_reason'] ?? 'Declined by customer') : null,
-        ]);
-
-        ActivityLog::record(
-            'quotation_' . $data['decision'],
-            'finance',
-            "Customer {$data['decision']} quotation {$quotation->quotation_number}",
-            $quotation
-        );
+        $workflow->respondByCustomer($quotation, $request->user(), $data['decision'], $data['rejection_reason'] ?? null);
 
         return back()->with('success', "Quotation {$quotation->quotation_number} has been marked as {$data['decision']}.");
     }
@@ -80,34 +74,55 @@ class ClientFinanceController extends Controller
         return view('client.finance.invoices', compact('invoices'));
     }
 
-    public function showInvoice(Invoice $invoice)
+    public function showInvoice(Invoice $invoice, \App\Services\Payments\CentralPaymentService $paymentService, \App\Services\Payments\PlatformFeeCalculator $feeCalc)
     {
         $this->authorize('view', $invoice);
-        $invoice->load(['items', 'project', 'payments.receipt']);
+        $invoice->load(['items', 'project', 'projectMilestone', 'quotation', 'payments.receipt']);
 
-        return view('client.finance.invoice-show', compact('invoice'));
+        $feeBreakdown = null;
+        if (!in_array($invoice->status, ['draft', 'paid', 'cancelled'], true) && (float) $invoice->balance_due > 0) {
+            $category = $paymentService->resolveInvoiceCategory($invoice);
+            $feeBreakdown = $feeCalc->calculate((float) $invoice->balance_due, $category);
+        }
+
+        return view('client.finance.invoice-show', compact('invoice', 'feeBreakdown'));
     }
 
-    public function invoicePdf(Invoice $invoice)
+    public function invoicePdf(Request $request, Invoice $invoice, FinancialCalculationService $calc)
     {
         $this->authorize('view', $invoice);
-        $invoice->load(['customer', 'project', 'items']);
+        $pdfData = $calc->getInvoicePdfData($invoice);
 
-        return Pdf::loadView('finance.pdf.invoice', compact('invoice'))
-            ->download($invoice->invoice_number . '.pdf');
+        $pdf = Pdf::loadView('finance.pdf.invoice', $pdfData)
+            ->setPaper('a4', 'portrait')
+            ->setOption('isPhpEnabled', true);
+
+        if ($request->boolean('preview')) {
+            return $pdf->stream($invoice->invoice_number . '.pdf');
+        }
+
+        return $pdf->download($invoice->invoice_number . '.pdf');
     }
 
     public function payments(Request $request)
     {
         $customer = $request->user()->customer;
         $payments = $customer
-            ? Payment::with(['invoice:id,invoice_number', 'receipt:id,payment_id,receipt_number'])
+            ? Payment::with(['invoice:id,invoice_number,project_id', 'invoice.project:id,title', 'receipt:id,payment_id,receipt_number'])
                 ->where('customer_id', $customer->id)
                 ->latest('id')
                 ->paginate(12)
             : collect();
 
-        return view('client.finance.payments', compact('payments'));
+        $gatewayTransactions = $customer
+            ? \App\Models\PaymentGatewayTransaction::with(['invoice:id,invoice_number', 'projectMilestone:id,title'])
+                ->where('customer_id', $customer->id)
+                ->latest('id')
+                ->take(15)
+                ->get()
+            : collect();
+
+        return view('client.finance.payments', compact('payments', 'gatewayTransactions'));
     }
 
     public function receipts(Request $request)
@@ -123,6 +138,14 @@ class ClientFinanceController extends Controller
         return view('client.finance.receipts', compact('receipts'));
     }
 
+    public function showReceipt(Receipt $receipt)
+    {
+        $this->authorize('view', $receipt);
+        $receipt->load(['customer', 'invoice.project', 'payment']);
+
+        return view('client.finance.receipt-show', compact('receipt'));
+    }
+
     public function receiptPdf(Receipt $receipt)
     {
         $this->authorize('view', $receipt);
@@ -132,17 +155,36 @@ class ClientFinanceController extends Controller
             ->download($receipt->receipt_number . '.pdf');
     }
 
-    public function dues(Request $request)
+    public function dues(Request $request, \App\Services\Payments\ProjectMilestoneBillingService $billingService)
     {
         $customer = $request->user()->customer;
         $invoices = $customer
-            ? Invoice::where('customer_id', $customer->id)
+            ? Invoice::with('project:id,title')
+                ->where('customer_id', $customer->id)
                 ->whereNotIn('status', ['draft', 'paid', 'cancelled'])
                 ->where('balance_due', '>', 0)
                 ->orderBy('due_date')
                 ->get()
             : collect();
 
-        return view('client.finance.dues', compact('invoices'));
+        $unpaidMilestones = $customer
+            ? \App\Models\ProjectMilestone::with(['project:id,title,currency,budget', 'invoice:id,invoice_number'])
+                ->whereHas('project', fn ($q) => $q->where('customer_id', $customer->id))
+                ->where('is_client_visible', true)
+                ->whereNotNull('billing_type')
+                ->whereNotIn('payment_status', ['paid', 'waived'])
+                ->orderBy('due_date')
+                ->get()
+            : collect();
+
+        $dueRenewals = $customer
+            ? \App\Models\ServiceRenewal::where('customer_id', $customer->id)
+                ->whereNotIn('status', ['cancelled', 'waived', 'renewed'])
+                ->where('payment_status', '!=', 'paid')
+                ->orderBy('due_date')
+                ->get()
+            : collect();
+
+        return view('client.finance.dues', compact('invoices', 'unpaidMilestones', 'dueRenewals', 'billingService'));
     }
 }

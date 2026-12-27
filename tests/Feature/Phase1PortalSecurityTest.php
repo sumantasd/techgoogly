@@ -114,8 +114,9 @@ class Phase1PortalSecurityTest extends TestCase
 
     public function test_unauthenticated_users_cannot_access_protected_dashboards(): void
     {
-        $this->get('/admin')->assertRedirect('/login');
-        $this->get('/admin/access/users')->assertRedirect('/login');
+        $this->get('/admin')->assertStatus(404);
+        $this->get('/admin/dashboard')->assertStatus(404);
+        $this->get('/admin/access/users')->assertStatus(404);
         $this->get('/partner/dashboard')->assertRedirect('/login');
         $this->get('/client/dashboard')->assertRedirect('/login');
     }
@@ -213,9 +214,10 @@ class Phase1PortalSecurityTest extends TestCase
         $admin = $this->makeUserWithRole('admin', 'admin@techgoogly.com', 'Super Admin');
         $this->actingAs($admin);
 
-        $this->post('/logout')->assertRedirect('/login');
+        $this->post('/logout')->assertRedirect(route('admin.login'));
         $this->assertGuest();
-        $this->get('/admin')->assertRedirect('/login');
+        $this->get('/admin')->assertStatus(404);
+        $this->get('/admin/dashboard')->assertStatus(404);
     }
 
     public function test_invitation_and_password_reset_tokens_expire_and_cannot_be_reused(): void
@@ -279,13 +281,27 @@ class Phase1PortalSecurityTest extends TestCase
         $this->get('/')->assertStatus(200);
         $this->get('/company/partners')->assertStatus(200);
         $this->get('/work/portfolio')->assertStatus(200);
-        $this->get('/admin/login')->assertStatus(200);
+        $this->get(route('admin.login'))->assertStatus(200);
+        $this->get('/admin/login')->assertStatus(404);
+        $this->get('/admin/sign-in')->assertStatus(404);
+    }
+
+    public function test_unauthenticated_admin_routes_return_404_without_disclosing_secret_url(): void
+    {
+        $secretPath = config('admin.login_path');
+
+        foreach (['/admin', '/admin/dashboard', '/admin/login', '/admin/sign-in'] as $probePath) {
+            $res = $this->get($probePath);
+            $res->assertStatus(404);
+            $this->assertNull($res->headers->get('Location'));
+            $this->assertStringNotContainsString($secretPath, $res->getContent());
+        }
     }
 
     public function test_failed_login_and_invalid_user_id_activity_logging_never_cause_500(): void
     {
         // Failed login when no users exist or wrong credentials must redirect with errors, never 500
-        $res = $this->post('/admin/login', [
+        $res = $this->post(route('admin.login.attempt'), [
             'email' => 'missing@techgoogly.com',
             'password' => 'WrongPassword123!',
         ]);
@@ -303,7 +319,7 @@ class Phase1PortalSecurityTest extends TestCase
 
         // Successful login records verified user_id
         $admin = $this->makeUserWithRole('admin', 'admin@techgoogly.com', 'Super Admin');
-        $this->post('/admin/login', [
+        $this->post(route('admin.login.attempt'), [
             'email' => 'admin@techgoogly.com',
             'password' => 'SecretPass123!',
         ])->assertRedirect(route('admin.dashboard'));

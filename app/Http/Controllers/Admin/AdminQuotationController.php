@@ -47,8 +47,9 @@ class AdminQuotationController extends Controller
 
         $customers = Customer::where('status', 'active')->orderBy('company_name')->get(['id', 'customer_code', 'company_name', 'contact_name']);
         $projects = Project::orderBy('title')->get(['id', 'project_code', 'title', 'customer_id']);
+        $nextQuotationNumber = Quotation::generateNumber();
 
-        return view('admin.finance.quotations.create', compact('customers', 'projects'));
+        return view('admin.finance.quotations.create', compact('customers', 'projects', 'nextQuotationNumber'));
     }
 
     public function store(Request $request, FinancialCalculationService $calc)
@@ -102,7 +103,7 @@ class AdminQuotationController extends Controller
     {
         $this->authorize('view', $quotation);
 
-        $quotation->load(['customer', 'project', 'creator', 'responder', 'items', 'invoice']);
+        $quotation->load(['customer', 'project', 'convertedProject', 'creator', 'responder', 'approver', 'items', 'invoice', 'invoices.projectMilestone']);
         $activities = ActivityLog::with('user')
             ->where('subject_type', $quotation->getMorphClass())
             ->where('subject_id', $quotation->id)
@@ -180,19 +181,29 @@ class AdminQuotationController extends Controller
         return redirect()->route('admin.quotations.index')->with('success', "Draft quotation {$num} deleted.");
     }
 
-    public function pdf(Quotation $quotation)
+    public function pdf(Request $request, Quotation $quotation, FinancialCalculationService $calc)
     {
         $this->authorize('view', $quotation);
         $quotation->load(['customer', 'project', 'items']);
 
-        return Pdf::loadView('finance.pdf.quotation', compact('quotation'))
-            ->download($quotation->quotation_number . '.pdf');
+        $branding = $calc->getPdfBrandingData();
+        $amountInWords = $calc->amountInWords((float) $quotation->grand_total, $quotation->currency);
+
+        $pdf = Pdf::loadView('finance.pdf.quotation', compact('quotation', 'branding', 'amountInWords'))
+            ->setPaper('a4', 'portrait')
+            ->setOption('isPhpEnabled', true);
+
+        if ($request->boolean('preview')) {
+            return $pdf->stream($quotation->quotation_number . '.pdf');
+        }
+
+        return $pdf->download($quotation->quotation_number . '.pdf');
     }
 
-    public function send(Quotation $quotation, TransactionalEmailService $emailSvc)
+    public function send(Quotation $quotation, TransactionalEmailService $emailSvc, FinancialCalculationService $calc)
     {
         $this->authorize('send', $quotation);
-        $quotation->load(['customer', 'items']);
+        $quotation->load(['customer', 'project', 'items']);
 
         if (!$quotation->customer || empty($quotation->customer->email)) {
             return back()->with('error', 'Customer email address is missing.');
@@ -200,7 +211,13 @@ class AdminQuotationController extends Controller
 
         EmailEventRule::where('event_key', 'quotation_sent')->update(['is_enabled' => true, 'is_implemented' => true]);
 
-        $pdfBinary = Pdf::loadView('finance.pdf.quotation', compact('quotation'))->output();
+        $branding = $calc->getPdfBrandingData();
+        $amountInWords = $calc->amountInWords((float) $quotation->grand_total, $quotation->currency);
+
+        $pdfBinary = Pdf::loadView('finance.pdf.quotation', compact('quotation', 'branding', 'amountInWords'))
+            ->setPaper('a4', 'portrait')
+            ->setOption('isPhpEnabled', true)
+            ->output();
         $tmpRel = 'private/temp/' . $quotation->quotation_number . '.pdf';
         Storage::disk('local')->put($tmpRel, $pdfBinary);
         $tmpFull = Storage::disk('local')->path($tmpRel);
@@ -245,6 +262,74 @@ class AdminQuotationController extends Controller
         $invoice = $calc->convertQuotationToInvoice($quotation, request()->user());
 
         return redirect()->route('admin.invoices.show', $invoice)->with('success', "Converted {$quotation->quotation_number} to Invoice {$invoice->invoice_number}.");
+    }
+
+    public function approve(Request $request, Quotation $quotation, \App\Services\Finance\QuotationWorkflowService $workflow)
+    {
+        $this->authorize('approve', $quotation);
+
+        $data = $request->validate([
+            'confirm_approval' => ['required', 'accepted'],
+            'approval_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $workflow->approveByAdmin($quotation, $request->user(), $data['approval_notes'] ?? null);
+
+        return back()->with('success', "Quotation {$quotation->quotation_number} manually approved by Admin.");
+    }
+
+    public function convertToProjectForm(Quotation $quotation)
+    {
+        $this->authorize('convert', $quotation);
+        abort_unless($quotation->canConvertToProject(), 403, 'This quotation is not eligible for project conversion.');
+
+        $quotation->load(['customer', 'items']);
+        $services = \App\Models\Service::orderBy('title')->get(['id', 'title']);
+        $staffUsers = \App\Models\User::whereHas('roles', fn ($q) => $q->whereIn('slug', ['admin', 'project_manager', 'developer', 'designer']))
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('admin.finance.quotations.convert-project', compact('quotation', 'services', 'staffUsers'));
+    }
+
+    public function convertToProjectStore(Request $request, Quotation $quotation, \App\Services\Finance\QuotationWorkflowService $workflow)
+    {
+        $this->authorize('convert', $quotation);
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'budget' => ['required', 'numeric', 'min:0.01'],
+            'start_date' => ['nullable', 'date'],
+            'target_end_date' => ['nullable', 'date'],
+            'service_id' => ['nullable', \Illuminate\Validation\Rule::exists('services', 'id')],
+            'project_manager_id' => ['nullable', \Illuminate\Validation\Rule::exists('users', 'id')],
+            'assigned_user_ids' => ['nullable', 'array'],
+            'assigned_user_ids.*' => ['integer', \Illuminate\Validation\Rule::exists('users', 'id')],
+            'billing_mode' => ['required', \Illuminate\Validation\Rule::in(['percentage', 'fixed'])],
+            'generate_invoices_now' => ['nullable', 'boolean'],
+            'milestones' => ['required', 'array', 'min:1'],
+            'milestones.*.title' => ['required', 'string', 'max:255'],
+            'milestones.*.description' => ['nullable', 'string', 'max:1000'],
+            'milestones.*.due_date' => ['nullable', 'date'],
+            'milestones.*.billing_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'milestones.*.billing_amount' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $mode = $data['billing_mode'];
+        $milestones = array_map(fn ($r) => [...$r, 'billing_type' => $mode], $data['milestones']);
+
+        $project = $workflow->convertToProject(
+            $quotation,
+            $request->user(),
+            $data,
+            $milestones,
+            $request->boolean('generate_invoices_now')
+        );
+
+        return redirect()->route('admin.projects.show', $project)
+            ->with('success', "Converted {$quotation->quotation_number} to Project {$project->project_code} with payment milestones.");
     }
 
     private function validateQuotation(Request $request): array

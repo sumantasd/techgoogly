@@ -7,7 +7,7 @@
             <h1 class="text-xl font-bold text-slate-900">Pricing Architecture CMS (4 Groups • 20 Services • 60 Packages)</h1>
             <p class="text-xs text-slate-500 mt-1">Manage Low, Medium &amp; High dual-currency packages per service plus General Enterprise Pods.</p>
         </div>
-        <a href="{{ route('admin.cms.pricing.create') }}" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs transition shrink-0">+ New Package</a>
+        <a href="{{ route('admin.cms.pricing.create') }}" class="px-4 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold shadow-xs transition shrink-0">+ New Package</a>
     </div>
 
     @if(session('success'))
@@ -40,7 +40,7 @@
                                         </a>
                                     @else
                                         <a href="{{ route('admin.cms.pricing.create', ['service_slug' => $sSlug, 'tier_level' => $tKey]) }}"
-                                           class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-500 hover:bg-violet-100 hover:text-violet-700">
+                                           class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-500 hover:bg-orange-100 hover:text-[#F4511E]">
                                             + {{ $tLbl }}
                                         </a>
                                     @endif
@@ -76,7 +76,7 @@
             @endforeach
         </select>
         @if(request()->hasAny(['service_group', 'service_slug', 'tier_level']))
-            <a href="{{ route('admin.cms.pricing.index') }}" class="text-xs font-bold text-violet-600 hover:underline">Reset Filters</a>
+            <a href="{{ route('admin.cms.pricing.index') }}" class="text-xs font-bold text-[#F4511E] hover:underline">Reset Filters</a>
         @endif
     </form>
 
@@ -110,11 +110,11 @@
                             <td class="px-6 py-4 text-slate-600 font-medium">
                                 <div>{{ $plan->category_label }}</div>
                                 @if($plan->tier_level)
-                                    <span class="text-[10px] font-bold uppercase text-violet-600">{{ strtoupper($plan->tier_level) }} Tier</span>
+                                    <span class="text-[10px] font-bold uppercase text-[#F4511E]">{{ strtoupper($plan->tier_level) }} Tier</span>
                                 @endif
                             </td>
                             <td class="px-6 py-4 font-mono text-xs">
-                                <div class="font-bold text-violet-700">{{ $plan->formatted_usd }}</div>
+                                <div class="font-bold text-[#F4511E]">{{ $plan->formatted_usd }}</div>
                                 <div class="font-bold {{ $plan->has_complete_currency ? 'text-emerald-700' : 'text-amber-700' }}">{{ $plan->formatted_inr }}</div>
                                 @if(!$plan->has_complete_currency)
                                     <span class="inline-block mt-0.5 px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Incomplete Currency</span>
@@ -131,7 +131,7 @@
                             </td>
                             <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
                                 <a href="{{ route('admin.cms.pricing.show', $plan) }}" class="text-slate-600 hover:underline font-bold">View</a>
-                                <a href="{{ route('admin.cms.pricing.edit', $plan) }}" class="text-violet-600 hover:underline font-bold">Edit</a>
+                                <a href="{{ route('admin.cms.pricing.edit', $plan) }}" class="text-[#F4511E] hover:underline font-bold">Edit</a>
                                 <form action="{{ route('admin.cms.pricing.duplicate', $plan) }}" method="POST" class="inline">
                                     @csrf
                                     <button type="submit" class="text-sky-600 hover:underline font-bold">Duplicate</button>

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class AdminCustomerController extends Controller
 {
@@ -68,12 +69,18 @@ class AdminCustomerController extends Controller
 
     public function store(Request $request, PortalInvitationService $invitations)
     {
-        $data = $request->validate([
+        $enableLogin = $request->boolean('enable_login');
+        if ($enableLogin && !$request->filled('login_email') && $request->filled('email')) {
+            $request->merge(['login_email' => trim((string) $request->input('email'))]);
+        }
+
+        $rules = [
             'company_name' => ['nullable', 'string', 'max:255'],
             'industry' => ['nullable', 'string', 'max:120'],
             'contact_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:customers,email'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['required', 'string', 'max:30'],
+            'alternate_phone' => ['nullable', 'string', 'max:30'],
             'gstin' => ['nullable', 'string', 'max:30'],
             'billing_address' => ['nullable', 'string', 'max:1000'],
             'city' => ['nullable', 'string', 'max:100'],
@@ -84,24 +91,54 @@ class AdminCustomerController extends Controller
             'assigned_staff_id' => ['nullable', Rule::exists('users', 'id')],
             'partner_id' => ['nullable', Rule::exists('channel_partners', 'id')],
             'enable_login' => ['nullable', 'boolean'],
+        ];
+
+        if ($enableLogin) {
+            $rules['login_email'] = ['required', 'email', 'max:255', 'unique:users,email'];
+            $rules['portal_password'] = ['required', 'string', 'confirmed', Password::min(8)->mixedCase()->numbers()];
+        }
+
+        $data = $request->validate($rules, [
+            'phone.required' => 'Mobile Number is required.',
+            'login_email.required' => 'Customer Login Email is required when portal login is enabled.',
+            'login_email.unique' => 'A portal user with this login email already exists.',
+            'portal_password.required' => 'Temporary Password is required when portal login is enabled.',
         ]);
 
-        $customer = DB::transaction(function () use ($data, $request) {
+        $customer = DB::transaction(function () use ($data, $request, $enableLogin) {
+            $userId = null;
+            if ($enableLogin) {
+                $customerRole = Role::where('slug', 'customer')->firstOrFail();
+                $user = User::create([
+                    'name' => $data['contact_name'],
+                    'email' => $data['login_email'],
+                    'phone' => $data['phone'],
+                    'role' => $customerRole->name,
+                    'status' => 'invited',
+                    'is_active' => true,
+                    'password' => Hash::make($data['portal_password']),
+                ]);
+                $user->roles()->sync([$customerRole->id]);
+                $userId = $user->id;
+            }
+
             $customer = Customer::create([
                 'customer_code' => Customer::generateCode(),
+                'user_id' => $userId,
                 'assigned_staff_id' => $data['assigned_staff_id'] ?? null,
                 'company_name' => $data['company_name'] ?? null,
                 'industry' => $data['industry'] ?? null,
                 'contact_name' => $data['contact_name'],
                 'email' => $data['email'],
-                'phone' => $data['phone'] ?? null,
+                'phone' => $data['phone'],
+                'alternate_phone' => $data['alternate_phone'] ?? null,
                 'gstin' => $data['gstin'] ?? null,
                 'billing_address' => $data['billing_address'] ?? null,
                 'city' => $data['city'] ?? null,
                 'state' => $data['state'] ?? null,
                 'country' => $data['country'] ?? null,
                 'notes' => $data['notes'] ?? null,
-                'login_status' => 'none',
+                'login_status' => $enableLogin ? 'invited' : 'none',
                 'status' => 'active',
                 'lifecycle_stage' => $data['lifecycle_stage'] ?? 'onboarding',
                 'approval_status' => 'approved',
@@ -152,7 +189,7 @@ class AdminCustomerController extends Controller
             );
         }
 
-        if ($request->boolean('enable_login')) {
+        if ($enableLogin) {
             return $this->issueCustomerInvite($customer, $invitations, false);
         }
 
@@ -216,6 +253,7 @@ class AdminCustomerController extends Controller
             'contact_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('customers', 'email')->ignore($customer->id)],
             'phone' => ['nullable', 'string', 'max:30'],
+            'alternate_phone' => ['nullable', 'string', 'max:30'],
             'gstin' => ['nullable', 'string', 'max:30'],
             'billing_address' => ['nullable', 'string', 'max:1000'],
             'city' => ['nullable', 'string', 'max:100'],
@@ -310,7 +348,7 @@ class AdminCustomerController extends Controller
             'login_requested_by_partner' => false,
         ]);
 
-        $msg = "Invitation generated for {$customer->email}. Setup link: {$res['setup_url']}";
+        $msg = "Invitation generated for {$user->email}. Setup link: {$res['setup_url']}";
         if (empty($res['mail_dispatched'])) {
             $msg .= ' (Note: SMTP is not configured; mailer is set to "' . config('mail.default') . '", so email was not delivered externally.)';
         }

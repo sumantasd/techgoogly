@@ -240,4 +240,60 @@ class ZohoCpaasEmailTest extends TestCase
         $this->assertStringContainsString('without a matching fake', (string) $res['error']);
         Http::assertNothingSent();
     }
+
+    public function test_all_transactional_email_events_and_duplicate_send_protection(): void
+    {
+        Config::set('zoho_cpaas.enabled', true);
+        Config::set('zoho_cpaas.api_url', 'https://cpaas.zoho.in');
+        Config::set('zoho_cpaas.api_token', 'fake-token-all-events');
+        Config::set('queue.default', 'sync');
+
+        Http::fake([
+            'https://cpaas.zoho.in/v1.1/email' => Http::response([
+                'data' => [['code' => 'EM_104', 'message' => 'Email request received']],
+                'request_id' => 'req-all-events',
+            ], 201),
+        ]);
+
+        \App\Models\EmailEventRule::whereIn('event_key', [
+            'customer_created',
+            'admin_new_customer',
+            'account_invitation',
+            'admin_new_enquiry',
+            'quotation_sent',
+            'invoice_created',
+            'password_setup_completed',
+        ])->update(['is_enabled' => true]);
+
+        $svc = app(TransactionalEmailService::class);
+        $events = [
+            'customer_created' => ['company_name' => 'Test Co', 'customer_code' => 'CUST-1'],
+            'admin_new_customer' => ['company_name' => 'Test Co', 'customer_code' => 'CUST-1', 'contact_name' => 'Arjun'],
+            'account_invitation' => ['role_label' => 'Client', 'expires_hours' => 48, 'cta_url' => 'https://techgoogly.test/portal/setup-password/abc'],
+            'admin_new_enquiry' => ['lead_name' => 'Lead One'],
+            'quotation_sent' => ['quote_number' => 'QTN-2026-0001'],
+            'invoice_created' => ['invoice_number' => 'INV-2026-0001'],
+            'password_setup_completed' => ['cta_url' => 'https://techgoogly.test/login'],
+        ];
+
+        foreach ($events as $key => $vars) {
+            $log = $svc->queueEventEmail($key, "{$key}@example.test", 'Test Recipient', $vars, "evt-test:{$key}");
+            $this->assertNotNull($log, "Event {$key} should create EmailLog");
+            $this->assertSame('accepted', $log->fresh()->status, "Event {$key} should transition to accepted");
+
+            // Duplicate-send guard: re-running SendZohoCpaasEmailJob on accepted log must be a no-op
+            $attemptsBefore = $log->fresh()->attempts;
+            (new SendZohoCpaasEmailJob($log->id))->handle(app(ZohoCpaasEmailService::class));
+            $this->assertSame($attemptsBefore, $log->fresh()->attempts);
+        }
+
+        Http::assertSentCount(count($events));
+
+        $admin = $this->makeUser('admin', 'comm-admin@techgoogly.test');
+        $this->actingAs($admin)->get(route('admin.communications.index'))
+            ->assertOk()
+            ->assertSee('API Accepted')
+            ->assertSee('Delivered')
+            ->assertSee('Bounced');
+    }
 }

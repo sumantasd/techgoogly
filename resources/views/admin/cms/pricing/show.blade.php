@@ -4,11 +4,11 @@
 <div class="space-y-6 max-w-4xl">
     <div class="flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
         <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-violet-600">{{ $pricing->category_label }}</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#F4511E]">{{ $pricing->category_label }}</span>
             <h1 class="text-xl font-bold text-slate-900">{{ $pricing->name }}</h1>
         </div>
         <div class="flex items-center gap-2">
-            <a href="{{ route('admin.cms.pricing.edit', $pricing) }}" class="px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold">Edit</a>
+            <a href="{{ route('admin.cms.pricing.edit', $pricing) }}" class="px-4 py-2 rounded-xl bg-[#F4511E] text-white text-xs font-bold">Edit</a>
             <a href="{{ route('admin.cms.pricing.index') }}" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">Back</a>
         </div>
     </div>

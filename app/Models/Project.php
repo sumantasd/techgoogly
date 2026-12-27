@@ -16,6 +16,7 @@ class Project extends Model
     protected $fillable = [
         'project_code',
         'customer_id',
+        'quotation_id',
         'partner_id',
         'service_id',
         'project_manager_id',
@@ -51,6 +52,11 @@ class Project extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function quotation(): BelongsTo
+    {
+        return $this->belongsTo(Quotation::class);
     }
 
     public function partner(): BelongsTo
@@ -134,5 +140,35 @@ class Project extends Model
         }
 
         return $this->customer !== null && $this->customer->isAssignedToPartner($partner->id);
+    }
+
+    public function domains(): HasMany
+    {
+        return $this->hasMany(Domain::class);
+    }
+
+    public function hostingServices(): HasMany
+    {
+        return $this->hasMany(HostingService::class);
+    }
+
+    public function apiIntegrations(): HasMany
+    {
+        return $this->hasMany(ApiIntegration::class);
+    }
+
+    public function maintenanceContracts(): HasMany
+    {
+        return $this->hasMany(MaintenanceContract::class);
+    }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class);
+    }
+
+    public function serviceRenewals(): HasMany
+    {
+        return $this->hasMany(ServiceRenewal::class);
     }
 }

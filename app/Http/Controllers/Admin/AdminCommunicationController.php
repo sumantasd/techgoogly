@@ -10,6 +10,9 @@ use App\Models\EmailLog;
 use App\Models\EmailTemplate;
 use App\Services\Email\ZohoCpaasEmailService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class AdminCommunicationController extends Controller
 {
@@ -28,9 +31,19 @@ class AdminCommunicationController extends Controller
 
         $stats = [
             'accepted' => EmailLog::where('status', 'accepted')->count(),
-            'queued' => EmailLog::whereIn('status', ['queued', 'sending'])->count(),
+            'delivered' => EmailLog::where('status', 'delivered')->count(),
+            'bounced' => EmailLog::where('status', 'bounced')->count(),
+            'queued' => EmailLog::where('status', 'queued')->count(),
+            'processing' => EmailLog::where('status', 'sending')->count(),
             'failed' => EmailLog::where('status', 'failed')->count(),
             'total' => EmailLog::count(),
+        ];
+
+        $queueConnection = (string) config('queue.default');
+        $queueSummary = [
+            'connection' => $queueConnection,
+            'pending_jobs' => ($queueConnection === 'database' && Schema::hasTable('jobs')) ? DB::table('jobs')->count() : 0,
+            'failed_jobs' => Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0,
         ];
 
         $logQuery = EmailLog::with('sender')->latest('id');
@@ -45,7 +58,27 @@ class AdminCommunicationController extends Controller
         $rules = EmailEventRule::orderBy('category')->orderBy('id')->get();
         $templates = EmailTemplate::orderBy('category')->orderBy('id')->get();
 
-        return view('admin.communications.index', compact('statusSummary', 'stats', 'logs', 'rules', 'templates'));
+        return view('admin.communications.index', compact('statusSummary', 'stats', 'queueSummary', 'logs', 'rules', 'templates'));
+    }
+
+    public function processQueue()
+    {
+        if (config('queue.default') === 'sync') {
+            return back()->with('success', 'Queue driver is set to sync; emails are processed immediately on dispatch.');
+        }
+
+        $before = Schema::hasTable('jobs') ? DB::table('jobs')->count() : 0;
+        Artisan::call('queue:work', [
+            '--stop-when-empty' => true,
+            '--tries' => 4,
+            '--timeout' => 60,
+        ]);
+        $after = Schema::hasTable('jobs') ? DB::table('jobs')->count() : 0;
+        $processed = max(0, $before - $after);
+
+        ActivityLog::record('email_queue_processed', 'email', "Processed {$processed} queued job(s) manually from Communication Center");
+
+        return back()->with('success', "Processed {$processed} queued job(s). Remaining pending jobs: {$after}.");
     }
 
     public function sendTest(Request $request, ZohoCpaasEmailService $zoho)

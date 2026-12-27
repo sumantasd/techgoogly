@@ -35,21 +35,21 @@
     @endif
 
     <!-- SECTION 1: SERVICES LANDING PAGE CONTENT & SEO BANNER CARD -->
-    <div class="bg-gradient-to-br from-violet-900 via-slate-900 to-violet-950 p-6 sm:p-8 rounded-3xl text-white shadow-xl space-y-4 border border-violet-800/60 relative overflow-hidden">
+    <div class="bg-gradient-to-br from-[#0B1F3A] via-slate-900 to-[#071A38] p-6 sm:p-8 rounded-3xl text-white shadow-xl space-y-4 border border-violet-800/60 relative overflow-hidden">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
             <div class="space-y-2 max-w-2xl">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-800/80 border border-violet-600/60 text-[10px] font-mono font-bold text-violet-300 uppercase tracking-wider">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B1F3A]/80 border border-[#F4511E]/60 text-[10px] font-mono font-bold text-[#FF8A65] uppercase tracking-wider">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                     <span>PUBLIC LANDING PAGE CONTROL</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-black">SERVICES PAGE CONTENT &amp; SEO EDITOR</h2>
                 <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                    Manage the hero eyebrow, main heading, highlight phrase, description paragraph, primary/secondary CTAs, engineering excellence statement, tech ecosystem list, bottom conversion CTA, and SEO metadata for the public <code class="text-violet-300 font-mono">/services</code> page.
+                    Manage the hero eyebrow, main heading, highlight phrase, description paragraph, primary/secondary CTAs, engineering excellence statement, tech ecosystem list, bottom conversion CTA, and SEO metadata for the public <code class="text-[#FF8A65] font-mono">/services</code> page.
                 </p>
             </div>
 
             <div class="flex items-center gap-3 shrink-0">
-                <button type="button" @click="pageModalOpen = true" class="px-5 py-3 bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold rounded-xl transition shadow-lg shadow-violet-950/50 flex items-center gap-2 cursor-pointer border border-violet-400">
+                <button type="button" @click="pageModalOpen = true" class="px-5 py-3 bg-[#F4511E] hover:bg-orange-500 text-white text-xs font-extrabold rounded-xl transition shadow-lg shadow-violet-950/50 flex items-center gap-2 cursor-pointer border border-[#F4511E]">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>Edit Services Page Content</span>
                 </button>
@@ -63,9 +63,9 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
                 <h2 class="text-base font-extrabold text-slate-900">SERVICE MANAGER (UNLIMITED SERVICE ENTITIES)</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Manage individual service capabilities, features, technologies, cover images, and detail pages (<code class="text-violet-700 font-mono">/services/{slug}</code>). Creating a published service automatically displays it on <code class="text-violet-700 font-mono">/services</code>.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Manage individual service capabilities, features, technologies, cover images, and detail pages (<code class="text-[#F4511E] font-mono">/services/{slug}</code>). Creating a published service automatically displays it on <code class="text-[#F4511E] font-mono">/services</code>.</p>
             </div>
-            <button type="button" @click="openCreateModal()" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+            <button type="button" @click="openCreateModal()" class="px-4 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
                 <span>+ Add New Service</span>
             </button>
         </div>
@@ -129,7 +129,7 @@
                                     <div class="text-[10px] font-mono text-slate-400" x-text="'/services/' + srv.slug"></div>
                                 </td>
                                 <td class="px-4 py-4">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-mono bg-violet-50 text-violet-700 font-bold border border-violet-100" x-text="srv.category ? srv.category.name : 'General Services'"></span>
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-mono bg-orange-50 text-[#F4511E] font-bold border border-orange-100" x-text="srv.category ? srv.category.name : 'General Services'"></span>
                                 </td>
                                 <td class="px-4 py-4">
                                     <form :action="'{{ url('admin/cms/services') }}/' + srv.id + '/toggle-featured'" method="POST">
@@ -149,7 +149,7 @@
                                 </td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="flex items-center justify-end gap-2">
-                                        <button type="button" @click="openEditModal(srv)" class="px-2.5 py-1 bg-violet-100 hover:bg-violet-200 text-violet-800 text-xs font-bold rounded-lg transition cursor-pointer">Edit</button>
+                                        <button type="button" @click="openEditModal(srv)" class="px-2.5 py-1 bg-orange-100 hover:bg-violet-200 text-[#0B1F3A] text-xs font-bold rounded-lg transition cursor-pointer">Edit</button>
                                         
                                         <form :action="'{{ url('admin/cms/services') }}/' + srv.id + '/duplicate'" method="POST" class="inline">
                                             @csrf
@@ -199,7 +199,7 @@
                 @csrf
 
                 <div class="lg:w-1/2 p-6 overflow-y-auto border-b lg:border-b-0 lg:border-r border-slate-200 space-y-6">
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider">01. Hero Section Content</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider">01. Hero Section Content</h3>
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Hero Eyebrow Badge</label>
@@ -213,7 +213,7 @@
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Heading Highlight Phrase</label>
-                        <input type="text" name="content[hero_heading_highlight]" x-model="servicesPage.content.hero_heading_highlight" class="w-full px-3.5 py-2 text-xs border rounded-xl font-bold text-violet-700">
+                        <input type="text" name="content[hero_heading_highlight]" x-model="servicesPage.content.hero_heading_highlight" class="w-full px-3.5 py-2 text-xs border rounded-xl font-bold text-[#F4511E]">
                     </div>
 
                     <div>
@@ -232,7 +232,7 @@
                         </div>
                     </div>
 
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider pt-4 border-t border-slate-100">02. Engineering Excellence Statement</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider pt-4 border-t border-slate-100">02. Engineering Excellence Statement</h3>
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Excellence Section Heading</label>
@@ -243,7 +243,7 @@
                         <textarea name="content[excellence_description]" rows="2" x-model="servicesPage.content.excellence_description" class="w-full px-3.5 py-2 text-xs border rounded-xl"></textarea>
                     </div>
 
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider pt-4 border-t border-slate-100">03. Bottom Conversion CTA Section</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider pt-4 border-t border-slate-100">03. Bottom Conversion CTA Section</h3>
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Bottom CTA Heading</label>
@@ -254,7 +254,7 @@
                         <textarea name="content[cta_description]" rows="2" x-model="servicesPage.content.cta_description" class="w-full px-3.5 py-2 text-xs border rounded-xl"></textarea>
                     </div>
 
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider pt-4 border-t border-slate-100">04. SEO Metadata</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider pt-4 border-t border-slate-100">04. SEO Metadata</h3>
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">SEO Title Tag</label>
@@ -267,25 +267,25 @@
 
                     <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
                         <button type="button" @click="pageModalOpen = false" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl cursor-pointer">Cancel</button>
-                        <button type="submit" class="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">Save Services Page Changes</button>
+                        <button type="submit" class="px-5 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">Save Services Page Changes</button>
                     </div>
                 </div>
 
                 <div class="lg:w-1/2 p-6 bg-slate-900 text-slate-100 overflow-y-auto flex flex-col justify-between space-y-6 border-t lg:border-t-0 border-slate-800">
                     <div class="space-y-4">
                         <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                            <span class="text-xs font-mono font-bold text-violet-400 uppercase tracking-wider">REALTIME LIVE PREVIEW (/services)</span>
+                            <span class="text-xs font-mono font-bold text-[#FF8A65] uppercase tracking-wider">REALTIME LIVE PREVIEW (/services)</span>
                             <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px] font-mono border border-emerald-800">● Live Viewport</span>
                         </div>
 
                         <div :class="previewDevice === 'mobile' ? 'max-w-xs mx-auto border-4 border-slate-700 rounded-3xl p-3 bg-white text-slate-900' : (previewDevice === 'tablet' ? 'max-w-md mx-auto border-2 border-slate-700 rounded-2xl p-4 bg-white text-slate-900' : 'w-full bg-white text-slate-900 rounded-2xl p-6 shadow-xl border border-slate-100')">
                             
                             <div class="space-y-4">
-                                <span class="px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 font-bold text-[10px] uppercase border border-violet-200" x-text="servicesPage.content?.hero_eyebrow || 'DIGITAL ENGINEERING'"></span>
+                                <span class="px-2.5 py-1 rounded-full bg-orange-50 text-[#F4511E] font-bold text-[10px] uppercase border border-orange-200" x-text="servicesPage.content?.hero_eyebrow || 'DIGITAL ENGINEERING'"></span>
                                 <h2 class="text-xl font-extrabold text-slate-900 leading-tight" x-text="servicesPage.content?.hero_heading || ''"></h2>
                                 <p class="text-xs text-slate-600 leading-relaxed" x-text="servicesPage.content?.hero_description || ''"></p>
                                 <div class="flex items-center gap-2 pt-2">
-                                    <span class="px-4 py-2 rounded-lg bg-violet-700 text-white font-bold text-xs" x-text="servicesPage.content?.hero_primary_cta_text || 'CTA'"></span>
+                                    <span class="px-4 py-2 rounded-lg bg-[#F4511E] text-white font-bold text-xs" x-text="servicesPage.content?.hero_primary_cta_text || 'CTA'"></span>
                                 </div>
                             </div>
 
@@ -311,14 +311,14 @@
 
             <!-- Tab Navigation for Service Editor -->
             <div class="px-6 py-2 bg-slate-100 border-b border-slate-200 flex items-center gap-2 overflow-x-auto text-xs font-bold shrink-0">
-                <button type="button" @click="modalTab = 'basic'" :class="modalTab === 'basic' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">A. Basic Info</button>
-                <button type="button" @click="modalTab = 'content'" :class="modalTab === 'content' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">B. Marketing Content</button>
-                <button type="button" @click="modalTab = 'media'" :class="modalTab === 'media' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">C. Media Library</button>
-                <button type="button" @click="modalTab = 'tech'" :class="modalTab === 'tech' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">D. Technologies &amp; Features</button>
-                <button type="button" @click="modalTab = 'portfolio'" :class="modalTab === 'portfolio' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">E. Related Portfolio</button>
-                <button type="button" @click="modalTab = 'relservices'" :class="modalTab === 'relservices' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">F. Related Services</button>
-                <button type="button" @click="modalTab = 'seo'" :class="modalTab === 'seo' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">G. SEO Settings</button>
-                <button type="button" @click="modalTab = 'publishing'" :class="modalTab === 'publishing' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">H. Publishing</button>
+                <button type="button" @click="modalTab = 'basic'" :class="modalTab === 'basic' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">A. Basic Info</button>
+                <button type="button" @click="modalTab = 'content'" :class="modalTab === 'content' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">B. Marketing Content</button>
+                <button type="button" @click="modalTab = 'media'" :class="modalTab === 'media' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">C. Media Library</button>
+                <button type="button" @click="modalTab = 'tech'" :class="modalTab === 'tech' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">D. Technologies &amp; Features</button>
+                <button type="button" @click="modalTab = 'portfolio'" :class="modalTab === 'portfolio' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">E. Related Portfolio</button>
+                <button type="button" @click="modalTab = 'relservices'" :class="modalTab === 'relservices' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">F. Related Services</button>
+                <button type="button" @click="modalTab = 'seo'" :class="modalTab === 'seo' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">G. SEO Settings</button>
+                <button type="button" @click="modalTab = 'publishing'" :class="modalTab === 'publishing' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">H. Publishing</button>
             </div>
 
             <form :action="editingService.id ? '{{ url('admin/cms/services') }}/' + editingService.id : '{{ route('admin.cms.services.store') }}'" method="POST" class="p-6 overflow-y-auto space-y-6 flex-1">
@@ -371,7 +371,7 @@
                 <div x-show="modalTab === 'content'" class="space-y-4">
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Heading Highlight Phrase</label>
-                        <input type="text" name="heading_highlight" x-model="editingService.heading_highlight" placeholder="Risk & Zero Trust Security" class="w-full px-3.5 py-2 text-xs border rounded-xl font-bold text-violet-700">
+                        <input type="text" name="heading_highlight" x-model="editingService.heading_highlight" placeholder="Risk & Zero Trust Security" class="w-full px-3.5 py-2 text-xs border rounded-xl font-bold text-[#F4511E]">
                     </div>
 
                     <div>
@@ -401,7 +401,7 @@
                     <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
                         <div class="flex items-center justify-between">
                             <label class="block text-xs font-bold uppercase text-slate-700">Main Cover Image (Central Media Library)</label>
-                            <span class="text-[10px] font-mono text-violet-700 bg-violet-50 px-2.5 py-0.5 rounded-full border border-violet-200 font-bold">Central Media Library Picker</span>
+                            <span class="text-[10px] font-mono text-[#F4511E] bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-200 font-bold">Central Media Library Picker</span>
                         </div>
                         <input type="hidden" name="image_media_id" x-model="editingService.image_media_id">
                         <input type="hidden" name="featured_image" x-model="editingService.featured_image">
@@ -421,7 +421,7 @@
 
                             <div class="space-y-2 flex-1">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <button type="button" @click="openMediaPicker('featured_image')" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                                    <button type="button" @click="openMediaPicker('featured_image')" class="px-4 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                         <span x-text="editingService.featured_image ? 'Replace Image' : 'Select Image from Media Library'"></span>
                                     </button>
@@ -454,7 +454,7 @@
                                 </template>
                             </div>
                             <div class="space-y-1.5">
-                                <button type="button" @click="openMediaPicker('banner_image')" class="px-3.5 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                                <button type="button" @click="openMediaPicker('banner_image')" class="px-3.5 py-1.5 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
                                     <span>Choose Banner from Media Library</span>
                                 </button>
                                 <button type="button" x-show="editingService.banner_image" @click="editingService.banner_image = ''" class="text-[11px] font-bold text-rose-600 hover:underline block">Remove Banner</button>
@@ -472,7 +472,7 @@
 
                     <div class="flex flex-wrap gap-2 pt-2">
                         <template x-for="techItem in (Array.isArray(editingService.technologies) ? editingService.technologies : (editingService.technologies || '').split(','))" :key="techItem">
-                            <span x-show="techItem.trim()" class="px-3 py-1 bg-violet-50 text-violet-700 text-xs font-mono font-bold rounded-lg border border-violet-200" x-text="techItem.trim()"></span>
+                            <span x-show="techItem.trim()" class="px-3 py-1 bg-orange-50 text-[#F4511E] text-xs font-mono font-bold rounded-lg border border-orange-200" x-text="techItem.trim()"></span>
                         </template>
                     </div>
                 </div>
@@ -483,8 +483,8 @@
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-56 overflow-y-auto p-3 border rounded-xl bg-slate-50">
                         <template x-for="rPrj in allPortfolioProjects" :key="rPrj.id">
-                            <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 text-xs cursor-pointer hover:border-violet-300">
-                                <input type="checkbox" :value="rPrj.id" :checked="Array.isArray(editingService.related_portfolio_ids) && editingService.related_portfolio_ids.includes(rPrj.id)" @change="toggleRelatedPortfolio(rPrj.id)" class="w-4 h-4 text-violet-600 rounded">
+                            <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 text-xs cursor-pointer hover:border-orange-200">
+                                <input type="checkbox" :value="rPrj.id" :checked="Array.isArray(editingService.related_portfolio_ids) && editingService.related_portfolio_ids.includes(rPrj.id)" @change="toggleRelatedPortfolio(rPrj.id)" class="w-4 h-4 text-[#F4511E] rounded">
                                 <span class="font-bold text-slate-800 truncate" x-text="rPrj.title"></span>
                             </label>
                         </template>
@@ -497,8 +497,8 @@
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-56 overflow-y-auto p-3 border rounded-xl bg-slate-50">
                         <template x-for="rSrv in allServicesList" :key="rSrv.id">
-                            <label x-show="rSrv.id !== editingService.id" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 text-xs cursor-pointer hover:border-violet-300">
-                                <input type="checkbox" :value="rSrv.id" :checked="Array.isArray(editingService.related_service_ids) && editingService.related_service_ids.includes(rSrv.id)" @change="toggleRelatedService(rSrv.id)" class="w-4 h-4 text-violet-600 rounded">
+                            <label x-show="rSrv.id !== editingService.id" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 text-xs cursor-pointer hover:border-orange-200">
+                                <input type="checkbox" :value="rSrv.id" :checked="Array.isArray(editingService.related_service_ids) && editingService.related_service_ids.includes(rSrv.id)" @change="toggleRelatedService(rSrv.id)" class="w-4 h-4 text-[#F4511E] rounded">
                                 <span class="font-bold text-slate-800 truncate" x-text="rSrv.title"></span>
                             </label>
                         </template>
@@ -534,7 +534,7 @@
                         </div>
                         <div class="flex items-center pt-5">
                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="is_featured" value="1" :checked="editingService.is_featured" @change="editingService.is_featured = $event.target.checked" class="w-4 h-4 text-violet-600 rounded">
+                                <input type="checkbox" name="is_featured" value="1" :checked="editingService.is_featured" @change="editingService.is_featured = $event.target.checked" class="w-4 h-4 text-[#F4511E] rounded">
                                 <span class="text-xs font-bold text-slate-800">Mark as Featured Service</span>
                             </label>
                         </div>
@@ -543,7 +543,7 @@
 
                 <div class="pt-4 border-t border-slate-200 flex justify-end gap-3">
                     <button type="button" @click="serviceModalOpen = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">Save Service Entity</button>
+                    <button type="submit" class="px-5 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">Save Service Entity</button>
                 </div>
             </form>
         </div>
@@ -566,7 +566,7 @@
 
                 <div x-show="!mediaLoading && mediaItems.length > 0" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                     <template x-for="mItem in mediaItems" :key="mItem.id">
-                        <div @click="selectMedia(mItem)" class="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-50 cursor-pointer hover:border-violet-600 hover:shadow-md transition">
+                        <div @click="selectMedia(mItem)" class="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-50 cursor-pointer hover:border-[#F4511E] hover:shadow-md transition">
                             <div class="aspect-square w-full overflow-hidden bg-slate-100 flex items-center justify-center">
                                 <img :src="mItem.url" :alt="mItem.name" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                             </div>

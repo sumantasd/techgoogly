@@ -167,33 +167,28 @@
                 </nav>
 
                 @php
-                    $clientPortalUrl = \Illuminate\Support\Facades\Route::has('client.portal') ? route('client.portal') : null;
+                    $authUser = auth()->user();
+                    $isPortalLoggedIn = $authUser && method_exists($authUser, 'isActiveAccount') && $authUser->isActiveAccount();
+                    $portalAccountUrl = $isPortalLoggedIn ? route($authUser->dashboardRouteName()) : route('login');
+                    $portalAccountLabel = $isPortalLoggedIn ? ('My Account — ' . $authUser->name) : 'Sign In to Portal';
                 @endphp
 
-                <!-- Desktop Right: Client Portal Icon + Orange Let's Talk CTA -->
+                <!-- Desktop Right: Portal Account / Login Icon + Orange Let's Talk CTA -->
                 <div class="hidden lg:flex items-center gap-3 shrink-0">
-                    @if($clientPortalUrl)
-                        <a href="{{ $clientPortalUrl }}"
-                           title="Client Portal"
-                           aria-label="Client Portal"
-                           class="w-11 h-11 rounded-full bg-white border border-slate-200/90 shadow-xs text-[#0B1D3A] hover:border-[#F4511E] hover:text-[#F4511E] hover:bg-orange-50/70 transition-all flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4511E]">
+                    <a href="{{ $portalAccountUrl }}"
+                       title="{{ $portalAccountLabel }}"
+                       aria-label="{{ $portalAccountLabel }}"
+                       class="relative w-11 h-11 rounded-full bg-white border border-slate-200/90 shadow-xs text-[#0B1D3A] hover:border-[#F4511E] hover:text-[#F4511E] hover:bg-orange-50/70 transition-all flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4511E]">
+                        @if($isPortalLoggedIn)
+                            <span class="text-xs font-extrabold uppercase">{{ substr((string) $authUser->name, 0, 1) }}</span>
+                            <span class="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+                        @else
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="8" r="5"/>
                                 <path d="M20 21a8 8 0 0 0-16 0"/>
                             </svg>
-                        </a>
-                    @else
-                        <button type="button"
-                                data-future-route="/client-portal"
-                                title="Client Portal"
-                                aria-label="Client Portal"
-                                class="w-11 h-11 rounded-full bg-white border border-slate-200/90 shadow-xs text-[#0B1D3A] hover:border-[#F4511E] hover:text-[#F4511E] hover:bg-orange-50/70 transition-all flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4511E]">
-                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="8" r="5"/>
-                                <path d="M20 21a8 8 0 0 0-16 0"/>
-                            </svg>
-                        </button>
-                    @endif
+                        @endif
+                    </a>
 
                     @if($headerCtaEnabled)
                         <a href="{{ $headerCtaUrl }}"
@@ -218,28 +213,20 @@
                         </a>
                     @endif
 
-                    @if($clientPortalUrl)
-                        <a href="{{ $clientPortalUrl }}"
-                           title="Client Portal"
-                           aria-label="Client Portal"
-                           class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#F3F4F8] border border-[#E8ECF3] text-[#0B1F3A] hover:border-[#F4511E] hover:text-[#F4511E] transition-all flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#F4511E]">
+                    <a href="{{ $portalAccountUrl }}"
+                       title="{{ $portalAccountLabel }}"
+                       aria-label="{{ $portalAccountLabel }}"
+                       class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#F3F4F8] border border-[#E8ECF3] text-[#0B1F3A] hover:border-[#F4511E] hover:text-[#F4511E] transition-all flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F4511E]">
+                        @if($isPortalLoggedIn)
+                            <span class="text-xs font-extrabold uppercase">{{ substr((string) $authUser->name, 0, 1) }}</span>
+                            <span class="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+                        @else
                             <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="8" r="5"/>
                                 <path d="M20 21a8 8 0 0 0-16 0"/>
                             </svg>
-                        </a>
-                    @else
-                        <button type="button"
-                                data-future-route="/client-portal"
-                                title="Client Portal"
-                                aria-label="Client Portal"
-                                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#F3F4F8] border border-[#E8ECF3] text-[#0B1F3A] hover:border-[#F4511E] hover:text-[#F4511E] transition-all flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F4511E]">
-                            <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="8" r="5"/>
-                                <path d="M20 21a8 8 0 0 0-16 0"/>
-                            </svg>
-                        </button>
-                    @endif
+                        @endif
+                    </a>
 
                     <button @click="mobileOpen = !mobileOpen"
                             type="button"

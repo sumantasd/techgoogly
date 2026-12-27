@@ -22,11 +22,11 @@
                         <div class="{{ $setting->type === 'textarea' ? 'sm:col-span-2' : '' }}">
                             <label class="block text-xs font-bold text-slate-700 uppercase mb-1">{{ $setting->label ?? $setting->key }}</label>
                             @if($setting->type === 'textarea')
-                                <textarea name="{{ $setting->key }}" rows="3" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-violet-500">{{ old($setting->key, $setting->value) }}</textarea>
+                                <textarea name="{{ $setting->key }}" rows="3" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#0B1F3A]">{{ old($setting->key, $setting->value) }}</textarea>
                             @elseif($setting->type === 'image')
                                 <x-media-picker name="{{ $setting->key }}" label="" value="{{ old($setting->key, $setting->value) }}" />
                             @else
-                                <input type="text" name="{{ $setting->key }}" value="{{ old($setting->key, $setting->value) }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-violet-500">
+                                <input type="text" name="{{ $setting->key }}" value="{{ old($setting->key, $setting->value) }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#0B1F3A]">
                             @endif
                         </div>
                     @endforeach
@@ -35,7 +35,7 @@
         @endforeach
 
         <div class="flex items-center gap-3">
-            <button type="submit" class="px-6 py-3 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs">Save All Settings</button>
+            <button type="submit" class="px-6 py-3 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs">Save All Settings</button>
         </div>
     </form>
 </div>

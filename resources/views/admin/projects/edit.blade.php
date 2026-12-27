@@ -89,6 +89,28 @@
             <textarea name="requirements" rows="3" class="w-full rounded-xl border border-[#E8ECF3] px-3 py-2 text-sm">{{ old('requirements', $project->requirements) }}</textarea>
         </div>
 
+        @php
+            $existingSchedule = $project->milestones->map(fn ($m) => [
+                'id' => $m->id,
+                'title' => $m->title,
+                'description' => $m->description ?? '',
+                'due_date' => $m->due_date?->format('Y-m-d') ?? '',
+                'billing_type' => $m->billing_type ?? 'percentage',
+                'billing_percentage' => (float) ($m->billing_percentage ?? 0),
+                'billing_amount' => (float) ($m->billing_amount ?? 0),
+                'payment_status' => $m->payment_status ?? 'unpaid',
+                'invoice_id' => $m->invoice_id,
+            ])->values()->all();
+        @endphp
+
+        @include('admin.projects.partials.payment-schedule-builder', [
+            'toggleable' => true,
+            'initialMilestones' => $existingSchedule,
+            'projectBudget' => old('budget', (float) ($project->budget ?? 0)),
+            'currency' => old('currency', $project->currency ?? 'INR'),
+            'budgetInputSelector' => 'input[name=budget]',
+        ])
+
         <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#E04312] text-white text-sm font-bold transition">Save Project</button>
     </form>
 </div>

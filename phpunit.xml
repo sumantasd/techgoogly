@@ -30,6 +30,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="ZOHO_CPAAS_ENABLED" value="false"/>
         <env name="ZOHO_CPAAS_API_TOKEN" value=""/>
+        <env name="ADMIN_LOGIN_PATH" value="adm-0123456789abcdef0123456789abcdef"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

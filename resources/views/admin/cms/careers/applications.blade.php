@@ -31,12 +31,12 @@
                             </td>
                             <td class="px-6 py-4 font-semibold text-slate-800">{{ $app->jobListing?->title ?? 'Open / General Application' }}</td>
                             <td class="px-6 py-4 space-y-0.5">
-                                @if($app->linkedin_url) <div><a href="{{ $app->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-violet-700 hover:underline">LinkedIn</a></div> @endif
+                                @if($app->linkedin_url) <div><a href="{{ $app->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-[#F4511E] hover:underline">LinkedIn</a></div> @endif
                                 @if($app->portfolio_url) <div><a href="{{ $app->portfolio_url }}" target="_blank" rel="noopener noreferrer" class="text-slate-700 hover:underline">Portfolio</a></div> @endif
                             </td>
                             <td class="px-6 py-4 text-slate-500">{{ $app->created_at->format('M d, Y') }}</td>
                             <td class="px-6 py-4 text-right">
-                                <a href="{{ route('admin.cms.careers.resume', $app) }}" class="px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-bold">Download CV</a>
+                                <a href="{{ route('admin.cms.careers.resume', $app) }}" class="px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#F4511E] font-bold">Download CV</a>
                             </td>
                         </tr>
                     @empty

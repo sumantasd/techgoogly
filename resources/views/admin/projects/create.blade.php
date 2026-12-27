@@ -102,6 +102,14 @@
             <textarea name="requirements" rows="3" class="w-full rounded-xl border border-[#E8ECF3] px-3 py-2 text-sm">{{ old('requirements') }}</textarea>
         </div>
 
+        @include('admin.projects.partials.payment-schedule-builder', [
+            'toggleable' => true,
+            'initialMilestones' => [],
+            'projectBudget' => old('budget', 0),
+            'currency' => old('currency', 'INR'),
+            'budgetInputSelector' => 'input[name=budget]',
+        ])
+
         <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#E04312] text-white text-sm font-bold transition">Create Project</button>
     </form>
 </div>

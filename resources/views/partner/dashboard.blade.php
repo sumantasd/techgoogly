@@ -17,7 +17,7 @@
         </a>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5">
         <div class="bg-white rounded-2xl border border-[#E8ECF3] p-6 shadow-sm">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Assigned Customers</div>
             <div class="text-3xl font-extrabold text-[#0B1F3A] mt-2">{{ $customerCount }}</div>

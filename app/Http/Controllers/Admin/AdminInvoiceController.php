@@ -100,19 +100,26 @@ class AdminInvoiceController extends Controller
         return view('admin.finance.invoices.show', compact('invoice', 'activities'));
     }
 
-    public function pdf(Invoice $invoice)
+    public function pdf(Request $request, Invoice $invoice, \App\Services\Finance\FinancialCalculationService $calc)
     {
         $this->authorize('view', $invoice);
-        $invoice->load(['customer', 'project', 'items']);
+        $pdfData = $calc->getInvoicePdfData($invoice);
 
-        return Pdf::loadView('finance.pdf.invoice', compact('invoice'))
-            ->download($invoice->invoice_number . '.pdf');
+        $pdf = Pdf::loadView('finance.pdf.invoice', $pdfData)
+            ->setPaper('a4', 'portrait')
+            ->setOption('isPhpEnabled', true);
+
+        if ($request->boolean('preview')) {
+            return $pdf->stream($invoice->invoice_number . '.pdf');
+        }
+
+        return $pdf->download($invoice->invoice_number . '.pdf');
     }
 
-    public function send(Invoice $invoice, TransactionalEmailService $emailSvc)
+    public function send(Invoice $invoice, TransactionalEmailService $emailSvc, \App\Services\Finance\FinancialCalculationService $calc)
     {
         $this->authorize('send', $invoice);
-        $invoice->load(['customer', 'items']);
+        $pdfData = $calc->getInvoicePdfData($invoice);
 
         if (!$invoice->customer || empty($invoice->customer->email)) {
             return back()->with('error', 'Customer email address is missing.');
@@ -120,7 +127,10 @@ class AdminInvoiceController extends Controller
 
         EmailEventRule::where('event_key', 'invoice_generated')->update(['is_enabled' => true, 'is_implemented' => true]);
 
-        $pdfBinary = Pdf::loadView('finance.pdf.invoice', compact('invoice'))->output();
+        $pdfBinary = Pdf::loadView('finance.pdf.invoice', $pdfData)
+            ->setPaper('a4', 'portrait')
+            ->setOption('isPhpEnabled', true)
+            ->output();
         $tmpRel = 'private/temp/' . $invoice->invoice_number . '.pdf';
         Storage::disk('local')->put($tmpRel, $pdfBinary);
         $tmpFull = Storage::disk('local')->path($tmpRel);

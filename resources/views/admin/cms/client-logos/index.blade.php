@@ -8,7 +8,7 @@
             <p class="text-xs text-slate-500 mt-1">Manage homepage client logos, display order, optional website URLs, and active status.</p>
         </div>
         <a href="{{ route('admin.cms.client-logos.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shadow-xs">
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold transition shadow-xs">
             <span>+ Add Client Logo</span>
         </a>
     </div>
@@ -44,7 +44,7 @@
                             <td class="px-6 py-4 font-bold text-slate-900">{{ $logo->name }}</td>
                             <td class="px-6 py-4">
                                 @if($logo->website_url)
-                                    <a href="{{ $logo->website_url }}" target="_blank" rel="noopener noreferrer" class="text-violet-700 hover:underline font-mono">{{ $logo->website_url }}</a>
+                                    <a href="{{ $logo->website_url }}" target="_blank" rel="noopener noreferrer" class="text-[#F4511E] hover:underline font-mono">{{ $logo->website_url }}</a>
                                 @else
                                     <span class="text-slate-400">—</span>
                                 @endif

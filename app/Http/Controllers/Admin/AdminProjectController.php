@@ -127,7 +127,7 @@ class AdminProjectController extends Controller
         return view('admin.projects.create', compact('customers', 'partners', 'services', 'staffUsers'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, \App\Services\Payments\ProjectMilestoneBillingService $milestoneService)
     {
         $this->authorize('create', Project::class);
 
@@ -147,9 +147,18 @@ class AdminProjectController extends Controller
             'currency' => ['nullable', Rule::in(['INR', 'USD'])],
             'description' => ['nullable', 'string', 'max:5000'],
             'requirements' => ['nullable', 'string', 'max:8000'],
+            'payment_schedule_enabled' => ['nullable', 'boolean'],
+            'billing_mode' => ['nullable', Rule::in(['percentage', 'fixed'])],
+            'milestones' => ['nullable', 'array'],
+            'milestones.*.title' => ['required_with:milestones', 'string', 'max:255'],
+            'milestones.*.description' => ['nullable', 'string', 'max:1000'],
+            'milestones.*.due_date' => ['nullable', 'date'],
+            'milestones.*.billing_type' => ['nullable', Rule::in(['percentage', 'fixed'])],
+            'milestones.*.billing_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'milestones.*.billing_amount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $project = DB::transaction(function () use ($data, $request) {
+        $project = DB::transaction(function () use ($data, $request, $milestoneService) {
             $project = Project::create([
                 'project_code' => Project::generateCode(),
                 'customer_id' => $data['customer_id'],
@@ -179,6 +188,12 @@ class AdminProjectController extends Controller
                     'assigned_by' => $request->user()->id,
                     'assigned_at' => now(),
                 ]);
+            }
+
+            if ($request->boolean('payment_schedule_enabled') && !empty($data['milestones'])) {
+                $mode = $data['billing_mode'] ?? 'percentage';
+                $rows = array_map(fn ($r) => [...$r, 'billing_type' => $mode], $data['milestones']);
+                $milestoneService->syncMilestonesForProject($project, $rows, $request->user());
             }
 
             return $project;
@@ -225,6 +240,7 @@ class AdminProjectController extends Controller
     {
         $this->authorize('update', $project);
 
+        $project->load(['milestones' => fn ($q) => $q->whereNotNull('billing_type')->orderBy('sort_order')->orderBy('id')]);
         $customers = Customer::where('status', 'active')->orderBy('company_name')->get(['id', 'customer_code', 'company_name', 'contact_name']);
         $partners = ChannelPartner::where('status', 'active')->orderBy('company_name')->get(['id', 'partner_code', 'company_name']);
         $services = Service::orderBy('title')->get(['id', 'title']);
@@ -233,7 +249,7 @@ class AdminProjectController extends Controller
         return view('admin.projects.edit', compact('project', 'customers', 'partners', 'services', 'staffUsers'));
     }
 
-    public function update(Request $request, Project $project)
+    public function update(Request $request, Project $project, \App\Services\Payments\ProjectMilestoneBillingService $milestoneService)
     {
         $this->authorize('update', $project);
 
@@ -253,6 +269,16 @@ class AdminProjectController extends Controller
             'currency' => ['nullable', Rule::in(['INR', 'USD'])],
             'description' => ['nullable', 'string', 'max:5000'],
             'requirements' => ['nullable', 'string', 'max:8000'],
+            'payment_schedule_enabled' => ['nullable', 'boolean'],
+            'billing_mode' => ['nullable', Rule::in(['percentage', 'fixed'])],
+            'milestones' => ['nullable', 'array'],
+            'milestones.*.id' => ['nullable', 'integer'],
+            'milestones.*.title' => ['required_with:milestones', 'string', 'max:255'],
+            'milestones.*.description' => ['nullable', 'string', 'max:1000'],
+            'milestones.*.due_date' => ['nullable', 'date'],
+            'milestones.*.billing_type' => ['nullable', Rule::in(['percentage', 'fixed'])],
+            'milestones.*.billing_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'milestones.*.billing_amount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         if ($data['status'] === 'completed' && !$project->completed_at) {
@@ -262,7 +288,15 @@ class AdminProjectController extends Controller
             $data['completed_at'] = null;
         }
 
-        $project->update($data);
+        DB::transaction(function () use ($project, $data, $request, $milestoneService) {
+            $project->update($data);
+
+            if ($request->boolean('payment_schedule_enabled') && !empty($data['milestones'])) {
+                $mode = $data['billing_mode'] ?? 'percentage';
+                $rows = array_map(fn ($r) => [...$r, 'billing_type' => $mode], $data['milestones']);
+                $milestoneService->syncMilestonesForProject($project, $rows, $request->user());
+            }
+        });
 
         ActivityLog::record('project_updated', 'projects', "Updated project {$project->project_code}", $project);
 

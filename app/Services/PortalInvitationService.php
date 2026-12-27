@@ -62,6 +62,17 @@ class PortalInvitationService
 
         $setupUrl = route('portal.setup-password', ['token' => $plainToken]);
         $roleLabel = $user->isPartner() ? 'Partner' : ($user->isCustomer() ? 'Client' : 'Staff');
+        $companyName = $user->customer?->company_name ?: ($user->partner?->company_name ?? null);
+        $supportEmail = \App\Models\SiteSetting::where('group', 'general')->where('key', 'contact_email')->value('value')
+            ?: config('zoho_cpaas.reply_to', 'info@techgoogly.com');
+
+        $details = array_filter([
+            'Account Holder' => $user->name,
+            'Company' => $companyName,
+            'Portal Login URL' => route('login'),
+            'Link Expires' => $invitation->expires_at->format('d M Y, h:i A') . " ({$expiresHours} hours)",
+            'Support Contact' => $supportEmail,
+        ]);
 
         $mailDispatched = false;
         $smtpConfigured = config('mail.default') !== 'log';
@@ -73,8 +84,11 @@ class PortalInvitationService
                 [
                     'role_label' => $roleLabel,
                     'expires_hours' => $expiresHours,
+                    'company_name' => $companyName ?? '',
+                    'portal_url' => route('login'),
                     'cta_text' => 'Set Up Your Password',
                     'cta_url' => $setupUrl,
+                    'details' => $details,
                 ],
                 'invite:' . $invitation->id,
                 $invitation

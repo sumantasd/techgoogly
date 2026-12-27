@@ -42,6 +42,10 @@ class Quotation extends Model
         'viewed_at',
         'responded_at',
         'responded_by_user_id',
+        'approval_method',
+        'approved_by_user_id',
+        'approved_at',
+        'approval_notes',
         'rejection_reason',
         'converted_at',
     ];
@@ -62,6 +66,7 @@ class Quotation extends Model
         'sent_at' => 'datetime',
         'viewed_at' => 'datetime',
         'responded_at' => 'datetime',
+        'approved_at' => 'datetime',
         'converted_at' => 'datetime',
     ];
 
@@ -91,6 +96,16 @@ class Quotation extends Model
         return $this->belongsTo(User::class, 'responded_by_user_id');
     }
 
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_user_id');
+    }
+
+    public function convertedProject(): HasOne
+    {
+        return $this->hasOne(Project::class, 'quotation_id');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(QuotationItem::class)->orderBy('sort_order')->orderBy('id');
@@ -101,13 +116,54 @@ class Quotation extends Model
         return $this->hasOne(Invoice::class);
     }
 
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class)->latest('id');
+    }
+
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            'draft' => 'Draft',
+            'sent' => 'Sent',
+            'viewed', 'pending_approval' => 'Pending Customer Approval',
+            'accepted' => 'Accepted by Customer',
+            'rejected' => 'Rejected by Customer',
+            'admin_approved' => 'Approved by Admin',
+            'converted_to_project' => 'Converted to Project',
+            'converted', 'converted_to_invoice' => 'Converted to Invoice',
+            default => ucfirst(str_replace('_', ' ', (string) $this->status)),
+        };
+    }
+
     public function isEditable(): bool
     {
-        return in_array($this->status, ['draft', 'sent', 'viewed'], true);
+        return in_array($this->status, ['draft', 'sent', 'viewed', 'pending_approval'], true);
+    }
+
+    public function isPendingApproval(): bool
+    {
+        return in_array($this->status, ['sent', 'viewed', 'pending_approval'], true);
+    }
+
+    public function isApproved(): bool
+    {
+        return in_array($this->status, ['accepted', 'admin_approved'], true);
+    }
+
+    public function canConvertToProject(): bool
+    {
+        return $this->isApproved()
+            && $this->project_id === null
+            && $this->convertedProject === null
+            && $this->invoice === null;
     }
 
     public function canConvertToInvoice(): bool
     {
-        return $this->status === 'accepted' && $this->invoice === null;
+        return $this->isApproved()
+            && $this->invoice === null
+            && $this->project_id === null
+            && $this->convertedProject === null;
     }
 }

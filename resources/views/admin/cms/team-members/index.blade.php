@@ -8,7 +8,7 @@
             <p class="text-xs text-slate-500 mt-1">Manage team profiles, portraits, biographies, social links, display order, and active status for the Company page.</p>
         </div>
         <a href="{{ route('admin.cms.team-members.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shadow-xs">
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold transition shadow-xs">
             <span>+ Add Team Member</span>
         </a>
     </div>
@@ -51,7 +51,7 @@
                             </td>
                             <td class="px-6 py-4 space-y-1">
                                 @if($member->linkedin_url)
-                                    <div><a href="{{ $member->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-violet-700 hover:underline font-mono">LinkedIn</a></div>
+                                    <div><a href="{{ $member->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-[#F4511E] hover:underline font-mono">LinkedIn</a></div>
                                 @endif
                                 @if($member->social_url)
                                     <div><a href="{{ $member->social_url }}" target="_blank" rel="noopener noreferrer" class="text-slate-600 hover:underline font-mono">Social</a></div>

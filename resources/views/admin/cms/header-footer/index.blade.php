@@ -93,16 +93,16 @@
             <p class="text-xs text-slate-500 mt-1">Manage header settings, top menu, complete 5-column Footer navigation, branding, and contact details.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-            <button @click="tab = 'header'" :class="tab === 'header' ? 'bg-violet-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3.5 py-2 text-xs rounded-xl transition shadow-xs">
+            <button @click="tab = 'header'" :class="tab === 'header' ? 'bg-[#F4511E] text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3.5 py-2 text-xs rounded-xl transition shadow-xs">
                 Header Settings
             </button>
-            <button @click="tab = 'navigation'" :class="tab === 'navigation' ? 'bg-violet-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3.5 py-2 text-xs rounded-xl transition shadow-xs">
+            <button @click="tab = 'navigation'" :class="tab === 'navigation' ? 'bg-[#F4511E] text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3.5 py-2 text-xs rounded-xl transition shadow-xs">
                 Header Navigation
             </button>
-            <button @click="tab = 'footer_menu'" :class="tab === 'footer_menu' ? 'bg-violet-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3.5 py-2 text-xs rounded-xl transition shadow-xs">
+            <button @click="tab = 'footer_menu'" :class="tab === 'footer_menu' ? 'bg-[#F4511E] text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3.5 py-2 text-xs rounded-xl transition shadow-xs">
                 Footer Menu Management
             </button>
-            <button @click="tab = 'footer'" :class="tab === 'footer' ? 'bg-violet-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3.5 py-2 text-xs rounded-xl transition shadow-xs">
+            <button @click="tab = 'footer'" :class="tab === 'footer' ? 'bg-[#F4511E] text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-3.5 py-2 text-xs rounded-xl transition shadow-xs">
                 Footer Settings &amp; Branding
             </button>
         </div>
@@ -142,13 +142,13 @@
                 </div>
                 <div class="flex items-center pt-6">
                     <label class="inline-flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" name="header_cta_enabled" value="1" {{ $settings['header_cta_enabled'] ? 'checked' : '' }} class="w-4 h-4 text-violet-600 rounded">
+                        <input type="checkbox" name="header_cta_enabled" value="1" {{ $settings['header_cta_enabled'] ? 'checked' : '' }} class="w-4 h-4 text-[#F4511E] rounded">
                         <span class="text-xs font-bold text-slate-800">Show Header CTA Button</span>
                     </label>
                 </div>
             </div>
 
-            <button type="submit" class="px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs">Save Header Settings</button>
+            <button type="submit" class="px-5 py-2.5 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs">Save Header Settings</button>
         </form>
     </div>
 
@@ -176,7 +176,7 @@
                     <tbody class="divide-y divide-slate-100">
                         @forelse($headerNav as $item)
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="px-4 py-3 font-mono font-bold text-violet-700">{{ $item->sort_order }}</td>
+                                <td class="px-4 py-3 font-mono font-bold text-[#F4511E]">{{ $item->sort_order }}</td>
                                 <td class="px-4 py-3 font-bold text-slate-900">{{ $item->label }}</td>
                                 <td class="px-4 py-3 font-mono text-slate-500 text-[11px]">{{ $item->url ?? $item->route_name }}</td>
                                 <td class="px-4 py-3">
@@ -218,7 +218,7 @@
                 </div>
                 <div class="flex items-end">
                     <input type="hidden" name="status" value="published">
-                    <button type="submit" class="w-full px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-lg transition">+ Add Header Item</button>
+                    <button type="submit" class="w-full px-4 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-lg transition">+ Add Header Item</button>
                 </div>
             </form>
         </div>
@@ -233,7 +233,7 @@
                     <p class="text-xs text-slate-500 mt-1">Manage the 5 dynamic footer columns (Company, Services, AI &amp; Solutions, Industries, Explore) and all internal/CMS menu items.</p>
                 </div>
                 <div>
-                    <button @click="openAddColumn()" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-xs">
+                    <button @click="openAddColumn()" class="px-4 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-xs">
                         <span>+ Add Footer Column</span>
                     </button>
                 </div>
@@ -248,7 +248,7 @@
                             <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
                                 <div class="space-y-0.5">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 font-mono text-[10px] font-bold">#{{ $col->sort_order }}</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-orange-100 text-[#0B1F3A] font-mono text-[10px] font-bold">#{{ $col->sort_order }}</span>
                                         <h3 class="font-extrabold text-slate-900 text-sm tracking-tight">{{ $col->label }}</h3>
                                     </div>
                                     <span class="inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded {{ $col->status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
@@ -256,7 +256,7 @@
                                     </span>
                                 </div>
                                 <div class="flex items-center gap-1">
-                                    <button @click='openEditColumn(@json($col))' title="Edit Column Title & Order" class="p-1 text-slate-400 hover:text-violet-600 transition">
+                                    <button @click='openEditColumn(@json($col))' title="Edit Column Title & Order" class="p-1 text-slate-400 hover:text-[#F4511E] transition">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     </button>
                                     <form action="{{ route('admin.cms.header-footer.destroy-column', $col) }}" method="POST" onsubmit="return confirm('Delete this footer column and all its menu items?')">
@@ -271,7 +271,7 @@
                             <!-- Menu Items List inside Column -->
                             <div class="py-3 space-y-2">
                                 @forelse($col->children as $item)
-                                    <div class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-1 hover:border-violet-300 transition">
+                                    <div class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-1 hover:border-orange-200 transition">
                                         <div class="flex items-center justify-between gap-1">
                                             <div class="flex items-center gap-1.5">
                                                 <span class="text-[10px] font-mono font-bold text-slate-400">#{{ $item->sort_order }}</span>
@@ -281,7 +281,7 @@
                                                 @endif
                                             </div>
                                             <div class="flex items-center gap-1">
-                                                <button @click='openEditItem(@json($item))' title="Edit Item" class="text-slate-400 hover:text-violet-600 transition">
+                                                <button @click='openEditItem(@json($item))' title="Edit Item" class="text-slate-400 hover:text-[#F4511E] transition">
                                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                 </button>
                                                 <form action="{{ route('admin.cms.header-footer.destroy-item', $item) }}" method="POST" onsubmit="return confirm('Delete this menu item?')">
@@ -313,7 +313,7 @@
 
                         <!-- Add Item Button for Column -->
                         <div class="pt-2 border-t border-slate-200">
-                            <button @click="openAddItem({{ $col->id }})" class="w-full py-1.5 bg-white hover:bg-violet-50 text-violet-700 border border-slate-200 hover:border-violet-300 text-xs font-bold rounded-xl transition text-center">
+                            <button @click="openAddItem({{ $col->id }})" class="w-full py-1.5 bg-white hover:bg-orange-50 text-[#F4511E] border border-slate-200 hover:border-orange-200 text-xs font-bold rounded-xl transition text-center">
                                 + Add Menu Item
                             </button>
                         </div>
@@ -375,7 +375,7 @@
                 </div>
                 <div class="flex items-center pt-6">
                     <label class="inline-flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" name="footer_cta_enabled" value="1" {{ $settings['footer_cta_enabled'] ? 'checked' : '' }} class="w-4 h-4 text-violet-600 rounded">
+                        <input type="checkbox" name="footer_cta_enabled" value="1" {{ $settings['footer_cta_enabled'] ? 'checked' : '' }} class="w-4 h-4 text-[#F4511E] rounded">
                         <span class="text-xs font-bold text-slate-800">Show Footer CTA Block</span>
                     </label>
                 </div>
@@ -429,7 +429,7 @@
                 <p class="text-[11px] text-slate-400 mt-1">Use <code class="bg-slate-100 px-1 py-0.5 rounded">{year}</code> for automatic current year replacement.</p>
             </div>
 
-            <button type="submit" class="px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs">Save Footer Settings</button>
+            <button type="submit" class="px-5 py-2.5 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs">Save Footer Settings</button>
         </form>
     </div>
 
@@ -468,7 +468,7 @@
 
                 <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                     <button type="button" @click="showColumnModal = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition">Save Column</button>
+                    <button type="submit" class="px-5 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition">Save Column</button>
                 </div>
             </form>
         </div>
@@ -635,7 +635,7 @@
 
                 <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                     <button type="button" @click="showItemModal = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition">Save Menu Item</button>
+                    <button type="submit" class="px-5 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition">Save Menu Item</button>
                 </div>
             </form>
         </div>

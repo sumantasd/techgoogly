@@ -35,21 +35,21 @@
     @endif
 
     <!-- SECTION 1: DEDICATED WORK PAGE CONTENT & SEO BANNER CARD -->
-    <div class="bg-gradient-to-br from-violet-900 via-slate-900 to-violet-950 p-6 sm:p-8 rounded-3xl text-white shadow-xl space-y-4 border border-violet-800/60 relative overflow-hidden">
+    <div class="bg-gradient-to-br from-[#0B1F3A] via-slate-900 to-[#071A38] p-6 sm:p-8 rounded-3xl text-white shadow-xl space-y-4 border border-violet-800/60 relative overflow-hidden">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
             <div class="space-y-2 max-w-2xl">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-800/80 border border-violet-600/60 text-[10px] font-mono font-bold text-violet-300 uppercase tracking-wider">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B1F3A]/80 border border-[#F4511E]/60 text-[10px] font-mono font-bold text-[#FF8A65] uppercase tracking-wider">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                     <span>PUBLIC LANDING PAGE CONTROL</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-black">WORK PAGE CONTENT &amp; SEO EDITOR</h2>
                 <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                    Manage the hero eyebrow, main heading, highlight text, description paragraph, primary/secondary CTAs, capability strip cards, bottom CTA, and search engine metadata for the public <code class="text-violet-300 font-mono">/work</code> page.
+                    Manage the hero eyebrow, main heading, highlight text, description paragraph, primary/secondary CTAs, capability strip cards, bottom CTA, and search engine metadata for the public <code class="text-[#FF8A65] font-mono">/work</code> page.
                 </p>
             </div>
 
             <div class="flex items-center gap-3 shrink-0">
-                <button type="button" @click="workPageModalOpen = true" class="px-5 py-3 bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold rounded-xl transition shadow-lg shadow-violet-950/50 flex items-center gap-2 cursor-pointer border border-violet-400">
+                <button type="button" @click="workPageModalOpen = true" class="px-5 py-3 bg-[#F4511E] hover:bg-orange-500 text-white text-xs font-extrabold rounded-xl transition shadow-lg shadow-violet-950/50 flex items-center gap-2 cursor-pointer border border-[#F4511E]">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>Edit Work Page Content</span>
                 </button>
@@ -63,9 +63,9 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
                 <h2 class="text-base font-extrabold text-slate-900">PORTFOLIO PROJECTS MANAGER</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Manage individual case studies, challenge &amp; solution breakdowns, tech stacks, cover images, and project URLs for <code class="text-violet-700 font-mono">/work/{slug}</code>. Creating a published project automatically displays it on <code class="text-violet-700 font-mono">/work</code>.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Manage individual case studies, challenge &amp; solution breakdowns, tech stacks, cover images, and project URLs for <code class="text-[#F4511E] font-mono">/work/{slug}</code>. Creating a published project automatically displays it on <code class="text-[#F4511E] font-mono">/work</code>.</p>
             </div>
-            <button type="button" @click="openCreateModal()" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+            <button type="button" @click="openCreateModal()" class="px-4 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
                 <span>+ Add New Portfolio Project</span>
             </button>
         </div>
@@ -129,7 +129,7 @@
                                     <div class="text-[10px] font-mono text-slate-400" x-text="'/work/' + prj.slug"></div>
                                 </td>
                                 <td class="px-4 py-4">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-mono bg-violet-50 text-violet-700 font-bold border border-violet-100" x-text="prj.category"></span>
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-mono bg-orange-50 text-[#F4511E] font-bold border border-orange-100" x-text="prj.category"></span>
                                 </td>
                                 <td class="px-4 py-4 text-slate-600 font-semibold" x-text="prj.industry || 'Enterprise'"></td>
                                 <td class="px-4 py-4">
@@ -150,7 +150,7 @@
                                 </td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="flex items-center justify-end gap-2">
-                                        <button type="button" @click="openEditModal(prj)" class="px-2.5 py-1 bg-violet-100 hover:bg-violet-200 text-violet-800 text-xs font-bold rounded-lg transition cursor-pointer">Edit</button>
+                                        <button type="button" @click="openEditModal(prj)" class="px-2.5 py-1 bg-orange-100 hover:bg-violet-200 text-[#0B1F3A] text-xs font-bold rounded-lg transition cursor-pointer">Edit</button>
                                         
                                         <form :action="'{{ url('admin/cms/portfolio') }}/' + prj.id + '/duplicate'" method="POST" class="inline">
                                             @csrf
@@ -200,7 +200,7 @@
                 @csrf
 
                 <div class="lg:w-1/2 p-6 overflow-y-auto border-b lg:border-b-0 lg:border-r border-slate-200 space-y-6">
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider">01. Hero Section Content</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider">01. Hero Section Content</h3>
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Eyebrow Badge Text</label>
@@ -214,7 +214,7 @@
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Heading Highlight Phrase</label>
-                        <input type="text" name="content[heading_highlight]" x-model="workPage.content.heading_highlight" class="w-full px-3.5 py-2 text-xs border rounded-xl font-bold text-violet-700">
+                        <input type="text" name="content[heading_highlight]" x-model="workPage.content.heading_highlight" class="w-full px-3.5 py-2 text-xs border rounded-xl font-bold text-[#F4511E]">
                     </div>
 
                     <div>
@@ -244,7 +244,7 @@
                         </div>
                     </div>
 
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider pt-4 border-t border-slate-100">Listing Page Hero Images (Portfolio, Featured Projects, Success Stories)</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider pt-4 border-t border-slate-100">Listing Page Hero Images (Portfolio, Featured Projects, Success Stories)</h3>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -285,7 +285,7 @@
                         </div>
                     </div>
 
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider pt-4 border-t border-slate-100">02. Capability Strip Cards</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider pt-4 border-t border-slate-100">02. Capability Strip Cards</h3>
 
                     <div class="space-y-3">
                         <label class="block text-xs font-bold uppercase text-slate-700">Capability Strip Cards (Repeater)</label>
@@ -299,7 +299,7 @@
                         </div>
                     </div>
 
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider pt-4 border-t border-slate-100">03. Bottom Conversion CTA Section</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider pt-4 border-t border-slate-100">03. Bottom Conversion CTA Section</h3>
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Bottom CTA Heading</label>
@@ -322,7 +322,7 @@
                         </div>
                     </div>
 
-                    <h3 class="text-xs font-extrabold uppercase text-violet-700 tracking-wider pt-4 border-t border-slate-100">04. SEO &amp; Social Metadata</h3>
+                    <h3 class="text-xs font-extrabold uppercase text-[#F4511E] tracking-wider pt-4 border-t border-slate-100">04. SEO &amp; Social Metadata</h3>
 
                     <div>
                         <label class="block text-xs font-bold uppercase text-slate-700 mb-1">SEO Title Tag</label>
@@ -341,25 +341,25 @@
 
                     <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
                         <button type="button" @click="workPageModalOpen = false" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl cursor-pointer">Cancel</button>
-                        <button type="submit" class="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">Save Work Page Changes</button>
+                        <button type="submit" class="px-5 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">Save Work Page Changes</button>
                     </div>
                 </div>
 
                 <div class="lg:w-1/2 p-6 bg-slate-900 text-slate-100 overflow-y-auto flex flex-col justify-between space-y-6 border-t lg:border-t-0 border-slate-800">
                     <div class="space-y-4">
                         <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                            <span class="text-xs font-mono font-bold text-violet-400 uppercase tracking-wider">REALTIME LIVE PREVIEW (/work)</span>
+                            <span class="text-xs font-mono font-bold text-[#FF8A65] uppercase tracking-wider">REALTIME LIVE PREVIEW (/work)</span>
                             <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px] font-mono border border-emerald-800">● Live Viewport</span>
                         </div>
 
                         <div :class="previewDevice === 'mobile' ? 'max-w-xs mx-auto border-4 border-slate-700 rounded-3xl p-3 bg-white text-slate-900' : (previewDevice === 'tablet' ? 'max-w-md mx-auto border-2 border-slate-700 rounded-2xl p-4 bg-white text-slate-900' : 'w-full bg-white text-slate-900 rounded-2xl p-6 shadow-xl border border-slate-100')">
                             
                             <div class="space-y-4">
-                                <span class="px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 font-bold text-[10px] uppercase border border-violet-200" x-text="workPage.content?.eyebrow || 'PORTFOLIO'"></span>
+                                <span class="px-2.5 py-1 rounded-full bg-orange-50 text-[#F4511E] font-bold text-[10px] uppercase border border-orange-200" x-text="workPage.content?.eyebrow || 'PORTFOLIO'"></span>
                                 <h2 class="text-xl font-extrabold text-slate-900 leading-tight" x-text="workPage.content?.heading || ''"></h2>
                                 <p class="text-xs text-slate-600 leading-relaxed" x-text="workPage.content?.description || ''"></p>
                                 <div class="flex items-center gap-2 pt-2">
-                                    <span class="px-4 py-2 rounded-lg bg-violet-700 text-white font-bold text-xs" x-text="workPage.content?.primary_cta_text || 'CTA'"></span>
+                                    <span class="px-4 py-2 rounded-lg bg-[#F4511E] text-white font-bold text-xs" x-text="workPage.content?.primary_cta_text || 'CTA'"></span>
                                     <span class="px-4 py-2 rounded-lg bg-slate-100 text-slate-800 font-bold text-xs border border-slate-200" x-text="workPage.content?.secondary_cta_text || 'CTA'"></span>
                                 </div>
                             </div>
@@ -386,13 +386,13 @@
 
             <!-- Tab Navigation for Portfolio Editor -->
             <div class="px-6 py-2 bg-slate-100 border-b border-slate-200 flex items-center gap-2 overflow-x-auto text-xs font-bold shrink-0">
-                <button type="button" @click="modalTab = 'basic'" :class="modalTab === 'basic' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">A. Basic Info</button>
-                <button type="button" @click="modalTab = 'hero'" :class="modalTab === 'hero' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">B. Hero &amp; Media</button>
-                <button type="button" @click="modalTab = 'tech'" :class="modalTab === 'tech' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">C. Tech Stack</button>
-                <button type="button" @click="modalTab = 'challenge'" :class="modalTab === 'challenge' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">D. Challenge Section</button>
-                <button type="button" @click="modalTab = 'solution'" :class="modalTab === 'solution' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">E. Solution &amp; Value</button>
-                <button type="button" @click="modalTab = 'related'" :class="modalTab === 'related' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">F. Related Projects</button>
-                <button type="button" @click="modalTab = 'seo'" :class="modalTab === 'seo' ? 'bg-white text-violet-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">G. SEO</button>
+                <button type="button" @click="modalTab = 'basic'" :class="modalTab === 'basic' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">A. Basic Info</button>
+                <button type="button" @click="modalTab = 'hero'" :class="modalTab === 'hero' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">B. Hero &amp; Media</button>
+                <button type="button" @click="modalTab = 'tech'" :class="modalTab === 'tech' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">C. Tech Stack</button>
+                <button type="button" @click="modalTab = 'challenge'" :class="modalTab === 'challenge' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">D. Challenge Section</button>
+                <button type="button" @click="modalTab = 'solution'" :class="modalTab === 'solution' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">E. Solution &amp; Value</button>
+                <button type="button" @click="modalTab = 'related'" :class="modalTab === 'related' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">F. Related Projects</button>
+                <button type="button" @click="modalTab = 'seo'" :class="modalTab === 'seo' ? 'bg-white text-[#F4511E] shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition">G. SEO</button>
             </div>
 
             <form :action="editingProject.id ? '{{ url('admin/cms/portfolio') }}/' + editingProject.id : '{{ route('admin.cms.portfolio.store') }}'" method="POST" class="p-6 overflow-y-auto space-y-6 flex-1">
@@ -450,25 +450,25 @@
                         </div>
                         <div class="flex items-center pt-5">
                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="is_featured" value="1" :checked="editingProject.is_featured" @change="editingProject.is_featured = $event.target.checked" class="w-4 h-4 text-violet-600 rounded">
+                                <input type="checkbox" name="is_featured" value="1" :checked="editingProject.is_featured" @change="editingProject.is_featured = $event.target.checked" class="w-4 h-4 text-[#F4511E] rounded">
                                 <span class="text-xs font-bold text-slate-800">Mark as Featured Project</span>
                             </label>
                         </div>
                     </div>
 
-                    <div class="p-4 rounded-2xl bg-violet-50/70 border border-violet-200/80 space-y-2.5">
-                        <div class="text-xs font-extrabold uppercase tracking-wider text-violet-900">Display This Project On:</div>
+                    <div class="p-4 rounded-2xl bg-orange-50/70 border border-orange-200/80 space-y-2.5">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-[#0B1F3A]">Display This Project On:</div>
                         <div class="flex flex-wrap items-center gap-5">
                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="show_on_case_studies" value="1" :checked="editingProject.show_on_case_studies" @change="editingProject.show_on_case_studies = $event.target.checked" class="w-4 h-4 text-violet-600 rounded">
+                                <input type="checkbox" name="show_on_case_studies" value="1" :checked="editingProject.show_on_case_studies" @change="editingProject.show_on_case_studies = $event.target.checked" class="w-4 h-4 text-[#F4511E] rounded">
                                 <span class="text-xs font-bold text-slate-800">Case Studies</span>
                             </label>
                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="show_on_portfolio" value="1" :checked="editingProject.show_on_portfolio" @change="editingProject.show_on_portfolio = $event.target.checked" class="w-4 h-4 text-violet-600 rounded">
+                                <input type="checkbox" name="show_on_portfolio" value="1" :checked="editingProject.show_on_portfolio" @change="editingProject.show_on_portfolio = $event.target.checked" class="w-4 h-4 text-[#F4511E] rounded">
                                 <span class="text-xs font-bold text-slate-800">Portfolio</span>
                             </label>
                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="show_on_featured" value="1" :checked="editingProject.show_on_featured" @change="editingProject.show_on_featured = $event.target.checked" class="w-4 h-4 text-violet-600 rounded">
+                                <input type="checkbox" name="show_on_featured" value="1" :checked="editingProject.show_on_featured" @change="editingProject.show_on_featured = $event.target.checked" class="w-4 h-4 text-[#F4511E] rounded">
                                 <span class="text-xs font-bold text-slate-800">Featured Projects</span>
                             </label>
                         </div>
@@ -492,7 +492,7 @@
                                 </template>
                             </div>
                             <div class="space-y-1.5">
-                                <button type="button" @click="openMediaPicker('featured_image')" class="px-3.5 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5">
+                                <button type="button" @click="openMediaPicker('featured_image')" class="px-3.5 py-1.5 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5">
                                     <span>Choose from Central Media Library</span>
                                 </button>
                                 <button type="button" x-show="editingProject.featured_image" @click="editingProject.featured_image = ''" class="text-[11px] font-bold text-rose-600 hover:underline block">Remove Image</button>
@@ -523,6 +523,63 @@
                             <input type="text" name="hero_cta_text" x-model="editingProject.hero_cta_text" placeholder="Discuss a Similar Project →" class="w-full px-3.5 py-2 text-xs border rounded-xl font-bold">
                         </div>
                         <div>
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Completion Date</label>
+                            <input type="date" name="completion_date" x-model="editingProject.completion_date" class="w-full px-3.5 py-2 text-xs border rounded-xl">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Thumbnail Image Path</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" name="thumbnail_image" x-model="editingProject.thumbnail_image" placeholder="uploads/cms/..." class="w-full px-2.5 py-1.5 text-xs border rounded-lg bg-white">
+                                <button type="button" @click="openMediaPicker('thumbnail_image')" class="px-2.5 py-1.5 bg-[#0B1F3A] text-white text-[10px] font-bold rounded-lg shrink-0">Pick</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Banner Image Path</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" name="banner_image" x-model="editingProject.banner_image" placeholder="uploads/cms/..." class="w-full px-2.5 py-1.5 text-xs border rounded-lg bg-white">
+                                <button type="button" @click="openMediaPicker('banner_image')" class="px-2.5 py-1.5 bg-[#0B1F3A] text-white text-[10px] font-bold rounded-lg shrink-0">Pick</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Client Logo Path</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" name="client_logo" x-model="editingProject.client_logo" placeholder="uploads/cms/..." class="w-full px-2.5 py-1.5 text-xs border rounded-lg bg-white">
+                                <button type="button" @click="openMediaPicker('client_logo')" class="px-2.5 py-1.5 bg-[#0B1F3A] text-white text-[10px] font-bold rounded-lg shrink-0">Pick</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">App Store URL</label>
+                            <input type="url" name="app_store_url" x-model="editingProject.app_store_url" placeholder="https://apps.apple.com/..." class="w-full px-3.5 py-2 text-xs border rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Play Store URL</label>
+                            <input type="url" name="play_store_url" x-model="editingProject.play_store_url" placeholder="https://play.google.com/..." class="w-full px-3.5 py-2 text-xs border rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Featured Priority</label>
+                            <input type="number" name="featured_priority" x-model="editingProject.featured_priority" class="w-full px-3.5 py-2 text-xs border rounded-xl">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Services Provided (comma-separated)</label>
+                            <input type="text" name="services" x-model="editingProject.services" placeholder="Custom Software, UI/UX Design, Cloud DevOps" class="w-full px-3.5 py-2 text-xs border rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Gallery Image Paths (one per line or comma-separated)</label>
+                            <textarea name="gallery" x-model="editingProject.gallery" rows="2" placeholder="uploads/cms/portfolio/gallery-1.webp" class="w-full px-3.5 py-2 text-xs border rounded-xl"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
+                        <div>
                             <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Hero CTA Button Link</label>
                             <input type="text" name="hero_cta_url" x-model="editingProject.hero_cta_url" placeholder="/contact" class="w-full px-3.5 py-2 text-xs border rounded-xl font-mono">
                         </div>
@@ -537,7 +594,7 @@
                     </div>
                     <div class="flex flex-wrap gap-2 pt-2">
                         <template x-for="techItem in (Array.isArray(editingProject.technologies) ? editingProject.technologies : (editingProject.technologies || '').split(','))" :key="techItem">
-                            <span x-show="techItem.trim()" class="px-3 py-1 bg-violet-50 text-violet-700 text-xs font-mono font-bold rounded-lg border border-violet-200" x-text="techItem.trim()"></span>
+                            <span x-show="techItem.trim()" class="px-3 py-1 bg-orange-50 text-[#F4511E] text-xs font-mono font-bold rounded-lg border border-orange-200" x-text="techItem.trim()"></span>
                         </template>
                     </div>
                 </div>
@@ -556,7 +613,7 @@
                     <div class="space-y-3 pt-2">
                         <div class="flex items-center justify-between">
                             <label class="block text-xs font-bold uppercase text-slate-700">Problem &amp; Bottleneck Analysis Cards (Repeater)</label>
-                            <button type="button" @click="addChallengeCard()" class="px-2.5 py-1 bg-violet-100 hover:bg-violet-200 text-violet-800 text-xs font-bold rounded-lg transition">+ Add Card</button>
+                            <button type="button" @click="addChallengeCard()" class="px-2.5 py-1 bg-orange-100 hover:bg-violet-200 text-[#0B1F3A] text-xs font-bold rounded-lg transition">+ Add Card</button>
                         </div>
 
                         <div class="space-y-3">
@@ -596,8 +653,8 @@
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-56 overflow-y-auto p-3 border rounded-xl bg-slate-50">
                         <template x-for="rPrj in allProjectsList" :key="rPrj.id">
-                            <label x-show="rPrj.id !== editingProject.id" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 text-xs cursor-pointer hover:border-violet-300">
-                                <input type="checkbox" :value="rPrj.id" :checked="Array.isArray(editingProject.related_project_ids) && editingProject.related_project_ids.includes(rPrj.id)" @change="toggleRelatedProject(rPrj.id)" class="w-4 h-4 text-violet-600 rounded">
+                            <label x-show="rPrj.id !== editingProject.id" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 text-xs cursor-pointer hover:border-orange-200">
+                                <input type="checkbox" :value="rPrj.id" :checked="Array.isArray(editingProject.related_project_ids) && editingProject.related_project_ids.includes(rPrj.id)" @change="toggleRelatedProject(rPrj.id)" class="w-4 h-4 text-[#F4511E] rounded">
                                 <span class="font-bold text-slate-800 truncate" x-text="rPrj.title"></span>
                             </label>
                         </template>
@@ -618,7 +675,7 @@
 
                 <div class="pt-4 border-t border-slate-200 flex justify-end gap-3">
                     <button type="button" @click="projectModalOpen = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">Save Case Study</button>
+                    <button type="submit" class="px-5 py-2 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">Save Case Study</button>
                 </div>
             </form>
         </div>
@@ -641,7 +698,7 @@
 
                 <div x-show="!mediaLoading && mediaItems.length > 0" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                     <template x-for="mItem in mediaItems" :key="mItem.id">
-                        <div @click="selectMedia(mItem)" class="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-50 cursor-pointer hover:border-violet-600 hover:shadow-md transition">
+                        <div @click="selectMedia(mItem)" class="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-50 cursor-pointer hover:border-[#F4511E] hover:shadow-md transition">
                             <div class="aspect-square w-full overflow-hidden bg-slate-100 flex items-center justify-center">
                                 <img :src="mItem.url" :alt="mItem.name" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                             </div>
@@ -731,6 +788,15 @@ document.addEventListener('alpine:init', function() {
                     technologies: ['Laravel 12', 'React', 'Redis', 'MySQL', 'REST API'],
                     related_project_ids: [],
                     featured_image: '',
+                    thumbnail_image: '',
+                    banner_image: '',
+                    client_logo: '',
+                    app_store_url: '',
+                    play_store_url: '',
+                    completion_date: '',
+                    featured_priority: 0,
+                    services: '',
+                    gallery: '',
                     image_alt: '',
                     hero_focal_position: 'object-center',
                     hero_cta_text: 'Discuss a Similar Project →',
@@ -755,6 +821,15 @@ document.addEventListener('alpine:init', function() {
                 }
                 if (!this.editingProject.related_project_ids) {
                     this.editingProject.related_project_ids = [];
+                }
+                if (Array.isArray(this.editingProject.services)) {
+                    this.editingProject.services = this.editingProject.services.join(', ');
+                }
+                if (Array.isArray(this.editingProject.gallery)) {
+                    this.editingProject.gallery = this.editingProject.gallery.join("\n");
+                }
+                if (this.editingProject.completion_date && this.editingProject.completion_date.length > 10) {
+                    this.editingProject.completion_date = this.editingProject.completion_date.slice(0, 10);
                 }
                 this.projectModalOpen = true;
             },

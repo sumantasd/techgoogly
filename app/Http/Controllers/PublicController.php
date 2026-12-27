@@ -135,11 +135,9 @@ class PublicController extends Controller
      */
     public function workShow($slug)
     {
-        $portfolioProject = PortfolioProject::where('slug', $slug)->first();
-
-        if (!$portfolioProject) {
-            $portfolioProject = PortfolioProject::where('status', 'published')->firstOrFail();
-        }
+        $portfolioProject = PortfolioProject::where('slug', $slug)
+            ->where('status', 'published')
+            ->firstOrFail();
 
         // Related projects logic: manual selection OR same category fallback OR latest published
         $relatedProjects = collect();
@@ -630,6 +628,55 @@ class PublicController extends Controller
         ));
     }
 
+    public function insightsJournal(\Illuminate\Http\Request $request)
+    {
+        $categories = BlogCategory::where('status', 'published')->orderBy('sort_order', 'asc')->get();
+        $tags = \App\Models\BlogTag::where('status', 'active')->orderBy('name')->get();
+        $search = trim((string) $request->query('q', ''));
+        $activeCategory = trim((string) $request->query('category', ''));
+        $activeTag = trim((string) $request->query('tag', ''));
+
+        $query = BlogPost::published()->with(['category', 'blogTags'])->orderByDesc('published_at');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('excerpt', 'like', "%{$search}%")
+                  ->orWhere('content', 'like', "%{$search}%");
+            });
+        }
+        if ($activeCategory !== '') {
+            $query->whereHas('category', fn ($q) => $q->where('slug', $activeCategory));
+        }
+        if ($activeTag !== '') {
+            $query->where(function ($q) use ($activeTag) {
+                $q->whereHas('blogTags', fn ($tq) => $tq->where('slug', $activeTag))
+                  ->orWhereJsonContains('tags', $activeTag);
+            });
+        }
+
+        $featuredPost = BlogPost::published()->with('category')->where('is_featured', true)->orderByDesc('published_at')->first()
+            ?? BlogPost::published()->with('category')->orderByDesc('published_at')->first();
+
+        $posts = $query->paginate(9)->withQueryString();
+
+        $seo = SeoService::generate(null, [
+            'title' => 'Insights & Journal Articles — Tech Googly',
+            'description' => 'Browse all published engineering guides, AI insights, software architecture articles, and digital growth perspectives from Tech Googly.',
+        ]);
+
+        return view('pages.insights.journal', compact(
+            'categories',
+            'tags',
+            'search',
+            'activeCategory',
+            'activeTag',
+            'featuredPost',
+            'posts',
+            'seo'
+        ));
+    }
+
     public function insightsTechnology(\Illuminate\Http\Request $request)
     {
         return $this->renderInsightsArchive(
@@ -1092,6 +1139,7 @@ class PublicController extends Controller
             route('company.clients'),
             route('company.contact'),
             route('insights.index'),
+            route('insights.journal'),
             route('insights.technology'),
             route('insights.engineering'),
             route('insights.category', 'business-digital-growth'),

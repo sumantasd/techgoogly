@@ -18,6 +18,12 @@ class ProjectMilestone extends Model
         'deliverables',
         'due_date',
         'completion_percent',
+        'billing_type',
+        'billing_percentage',
+        'billing_amount',
+        'payment_status',
+        'invoice_id',
+        'paid_at',
         'status',
         'is_client_visible',
         'sort_order',
@@ -28,7 +34,10 @@ class ProjectMilestone extends Model
     protected $casts = [
         'due_date' => 'date',
         'completion_percent' => 'integer',
+        'billing_percentage' => 'decimal:2',
+        'billing_amount' => 'decimal:2',
         'is_client_visible' => 'boolean',
+        'paid_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
 
@@ -45,5 +54,15 @@ class ProjectMilestone extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'invoice_id');
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->payment_status === 'paid';
     }
 }

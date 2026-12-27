@@ -7,7 +7,7 @@
             <h1 class="text-xl font-bold text-slate-900">Service Categories</h1>
             <p class="text-xs text-slate-500 mt-1">Categories powering the public Services mega menu.</p>
         </div>
-        <a href="{{ route('admin.cms.service-categories.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition shadow-xs">+ Create Category</a>
+        <a href="{{ route('admin.cms.service-categories.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition shadow-xs">+ Create Category</a>
     </div>
 
     @if(session('error'))
@@ -32,7 +32,7 @@
                             <td class="px-6 py-4 font-mono text-slate-500 text-[11px]">{{ $cat->slug }}</td>
                             <td class="px-6 py-4 font-mono text-slate-700 font-bold">{{ $cat->services_count }}</td>
                             <td class="px-6 py-4 text-right space-x-2">
-                                <a href="{{ route('admin.cms.service-categories.edit', $cat) }}" class="text-violet-600 font-bold hover:underline">Edit</a>
+                                <a href="{{ route('admin.cms.service-categories.edit', $cat) }}" class="text-[#F4511E] font-bold hover:underline">Edit</a>
                                 <form action="{{ route('admin.cms.service-categories.destroy', $cat) }}" method="POST" class="inline" onsubmit="return confirm('Delete category?')">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="text-rose-600 font-bold hover:underline">Delete</button>

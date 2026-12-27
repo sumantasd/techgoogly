@@ -60,8 +60,14 @@ class QuotationPolicy
 
     public function convert(User $user, Quotation $quotation): bool
     {
-        return $quotation->canConvertToInvoice()
-            && ($user->isAdmin() || ($user->isStaff() && $user->hasPermission('invoices.create')));
+        return ($quotation->canConvertToInvoice() || $quotation->canConvertToProject())
+            && ($user->isAdmin() || ($user->isStaff() && ($user->hasPermission('invoices.create') || $user->hasPermission('projects.create'))));
+    }
+
+    public function approve(User $user, Quotation $quotation): bool
+    {
+        return $quotation->isPendingApproval()
+            && ($user->isAdmin() || ($user->isStaff() && $user->hasPermission('quotations.update')));
     }
 
     public function respond(User $user, Quotation $quotation): bool
@@ -69,6 +75,6 @@ class QuotationPolicy
         return $user->isCustomer()
             && $user->customer !== null
             && (int) $quotation->customer_id === (int) $user->customer->id
-            && in_array($quotation->status, ['sent', 'viewed'], true);
+            && in_array($quotation->status, ['sent', 'viewed', 'pending_approval'], true);
     }
 }

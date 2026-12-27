@@ -16,11 +16,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Service Title *</label>
-                <input type="text" name="title" required value="{{ old('title', $service->title) }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-violet-500">
+                <input type="text" name="title" required value="{{ old('title', $service->title) }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#0B1F3A]">
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">URL Slug</label>
-                <input type="text" name="slug" required value="{{ old('slug', $service->slug) }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-violet-500 font-mono">
+                <input type="text" name="slug" required value="{{ old('slug', $service->slug) }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#0B1F3A] font-mono">
             </div>
         </div>
 
@@ -59,7 +59,7 @@
         </div>
 
         <div class="flex items-center gap-3 pt-4 border-t border-slate-100">
-            <button type="submit" class="px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition">Update Service</button>
+            <button type="submit" class="px-5 py-2.5 bg-[#F4511E] hover:bg-[#D93D0E] text-white text-xs font-bold rounded-xl transition">Update Service</button>
             <a href="{{ route('admin.cms.services.index') }}" class="px-4 py-2.5 text-xs text-slate-600 font-bold hover:text-slate-900">Cancel</a>
         </div>
     </form>

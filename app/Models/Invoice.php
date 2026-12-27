@@ -17,6 +17,11 @@ class Invoice extends Model
         'quotation_id',
         'customer_id',
         'project_id',
+        'service_renewal_id',
+        'billable_type',
+        'billable_id',
+        'project_milestone_id',
+        'payment_category',
         'created_by',
         'title',
         'currency',
@@ -87,6 +92,21 @@ class Invoice extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function serviceRenewal(): BelongsTo
+    {
+        return $this->belongsTo(ServiceRenewal::class);
+    }
+
+    public function billable(): \Illuminate\Database\Eloquent\Relations\MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    public function projectMilestone(): BelongsTo
+    {
+        return $this->belongsTo(ProjectMilestone::class, 'project_milestone_id');
     }
 
     public function creator(): BelongsTo
