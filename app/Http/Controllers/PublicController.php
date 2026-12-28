@@ -1029,8 +1029,8 @@ class PublicController extends Controller
         $faqs = Faq::where('status', 'published')->orderBy('sort_order', 'asc')->limit(4)->get();
 
         $seo = SeoService::generate(null, [
-            'title' => 'Contact Us — Global Offices & Project Enquiry | Tech Googly',
-            'description' => 'Connect with Tech Googly across our primary office in Ranaghat (West Bengal) and international locations in Bengaluru, Dubai, London, Sydney, and Austin (USA).',
+            'title' => 'Contact Us — Office & Project Enquiry | Tech Googly',
+            'description' => 'Connect with Tech Googly at our primary office in Ranaghat, West Bengal, India. We deliver software, AI, and digital solutions for clients across India and worldwide.',
         ]);
 
         return view('pages.contact.index', compact('offices', 'services', 'faqs', 'seo'));
@@ -1147,6 +1147,12 @@ class PublicController extends Controller
             route('pricing.index'),
             route('pricing.engagement'),
             route('pricing.quote'),
+            route('legal.privacy'),
+            route('legal.terms'),
+            route('legal.refund'),
+            route('legal.cancellation'),
+            route('legal.disclaimer'),
+            route('legal.cookies'),
         ];
 
         foreach (Service::where('status', 'published')->pluck('slug') as $slug) {
@@ -1171,5 +1177,29 @@ class PublicController extends Controller
 
         $xml = view('pages.sitemap', ['urls' => array_unique($urls)])->render();
         return response($xml, 200)->header('Content-Type', 'application/xml');
+    }
+
+    public function legal(string $type)
+    {
+        $policies = config('legal_policies.policies', []);
+        abort_unless(isset($policies[$type]), 404);
+
+        $meta = $policies[$type];
+        $business = config('legal_policies.business', []);
+        $lastUpdated = config('legal_policies.last_updated', '28 December 2026');
+        $contactEmail = SiteSetting::get('contact_email', config('brand.contact.email', 'info@techgoogly.com'));
+        $contactPhone = SiteSetting::get('contact_phone', config('brand.contact.phone', '+91 6295710238'));
+        $officeAddress = $business['address'] ?? '2 No. Park Street Road, Near Surendra Cinema Hall, Ranaghat - 741201, West Bengal, India';
+
+        return view('pages.legal.show', compact(
+            'type',
+            'meta',
+            'business',
+            'lastUpdated',
+            'contactEmail',
+            'contactPhone',
+            'officeAddress',
+            'policies'
+        ));
     }
 }

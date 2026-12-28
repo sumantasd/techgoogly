@@ -13,7 +13,12 @@
             @foreach($projects as $proj)
                 @php
                     $totalBudget = (float) ($proj->budget ?? 0);
-                    $paidTotal = (float) $proj->milestones->where('payment_status', 'paid')->sum(fn ($m) => $billingService->resolveMilestoneAmount($m));
+                    $paidTotal = (float) $proj->milestones->sum(function ($m) use ($billingService) {
+                        if ($m->invoice) {
+                            return (float) $m->invoice->paid_amount;
+                        }
+                        return $m->payment_status === 'paid' ? $billingService->resolveMilestoneAmount($m) : 0.0;
+                    });
                     $remaining = max(0, $totalBudget - $paidTotal);
                     $paidCount = $proj->milestones->where('payment_status', 'paid')->count();
                     $totalCount = $proj->milestones->count();
@@ -63,16 +68,22 @@
                                 </div>
                                 <div class="flex items-center gap-3 shrink-0">
                                     <div class="text-right">
-                                        <div class="font-extrabold text-sm text-[#0B1F3A]">{{ $curr }} {{ number_format($amt, 2) }}</div>
-                                        <x-client.status-badge :status="$ms->payment_status" />
+                                        <div class="font-extrabold text-sm text-[#0B1F3A]">{{ $curr }} {{ number_format($ms->invoice ? (float) $ms->invoice->balance_due : $amt, 2) }}</div>
+                                        <x-client.status-badge :status="$ms->invoice && (float) $ms->invoice->paid_amount > 0 && (float) $ms->invoice->balance_due > 0 ? 'partially_paid' : $ms->payment_status" />
                                     </div>
                                     @if($ms->payment_status !== 'paid' && $ms->payment_status !== 'waived' && $amt > 0)
-                                        <form method="POST" action="{{ route('client.pay.milestone.initiate', $ms) }}">
-                                            @csrf
-                                            <button type="submit" class="px-4 py-2 rounded-xl bg-[#F4511E] hover:bg-[#d94315] text-white font-extrabold cursor-pointer">
-                                                Pay Now
-                                            </button>
-                                        </form>
+                                        @if($ms->invoice && (float) $ms->invoice->balance_due > 0)
+                                            <a href="{{ route('client.pay.invoice.preview', $ms->invoice) }}" class="px-4 py-2 rounded-xl bg-[#F4511E] hover:bg-[#d94315] text-white font-extrabold">
+                                                {{ (float) $ms->invoice->paid_amount > 0 ? 'Pay Remaining' : 'Pay Now' }}
+                                            </a>
+                                        @else
+                                            <form method="POST" action="{{ route('client.pay.milestone.initiate', $ms) }}">
+                                                @csrf
+                                                <button type="submit" class="px-4 py-2 rounded-xl bg-[#F4511E] hover:bg-[#d94315] text-white font-extrabold cursor-pointer">
+                                                    Pay Now
+                                                </button>
+                                            </form>
+                                        @endif
                                     @endif
                                 </div>
                             </div>

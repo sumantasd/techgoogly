@@ -352,10 +352,114 @@
             </div>
         </div>
 
-        <!-- 4. Terms & Customer Notes -->
+        <!-- 4. Partner Commission Configuration -->
+        @php
+            $commEnabled = (bool) old('partner_commission_enabled', $isEdit ? ($quotation->partner_commission_enabled ?? false) : false);
+            $commPartnerId = (int) old('commission_partner_id', $isEdit ? ($quotation->commission_partner_id ?? 0) : 0);
+            $commType = old('commission_type', $isEdit ? ($quotation->commission_type ?? 'percentage') : 'percentage');
+            $commValue = old('commission_value', $isEdit ? ($quotation->commission_value ?? '') : '');
+            $commBasis = old('commission_basis', $isEdit ? ($quotation->commission_basis ?? 'collected_amount') : 'collected_amount');
+            $commNotes = old('commission_notes', $isEdit ? ($quotation->commission_notes ?? '') : '');
+        @endphp
+        <div class="bg-white rounded-3xl border border-[#E8ECF3] p-6 sm:p-7 shadow-xs space-y-5"
+             x-data="{
+                 enabled: {{ $commEnabled ? 'true' : 'false' }},
+                 partnerSearch: '',
+                 commType: '{{ $commType }}'
+             }">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8ECF3] pb-3.5">
+                <div>
+                    <h2 class="text-sm font-extrabold text-[#0B1F3A] uppercase tracking-wider">4. Partner Commission Configuration</h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Explicitly control whether a Partner earns commission on this quotation. Customer Partner assignment never enables commission automatically.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider"
+                      :class="enabled ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'"
+                      x-text="enabled ? 'Commission Enabled' : 'No Commission'"></span>
+            </div>
+
+            <div class="space-y-2 text-xs">
+                <label class="block font-bold text-[#0B1F3A] uppercase tracking-wider text-[11px]">Is Partner Commission Applicable?</label>
+                <div class="flex flex-wrap gap-3">
+                    <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border cursor-pointer transition"
+                           :class="!enabled ? 'border-[#0B1F3A] bg-[#F5F6FC] font-bold text-[#0B1F3A]' : 'border-[#E8ECF3] bg-white text-slate-600'">
+                        <input type="radio" name="partner_commission_enabled" value="0" @checked(!$commEnabled) @change="enabled = false" class="text-[#0B1F3A]">
+                        <span>No (No Commission)</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border cursor-pointer transition"
+                           :class="enabled ? 'border-[#F4511E] bg-orange-50/50 font-bold text-[#0B1F3A]' : 'border-[#E8ECF3] bg-white text-slate-600'">
+                        <input type="radio" name="partner_commission_enabled" value="1" @checked($commEnabled) @change="enabled = true" class="text-[#F4511E]">
+                        <span>Yes (Enable &amp; Configure Partner Commission)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div x-show="enabled" x-cloak class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-[#E8ECF3] text-xs">
+                <div class="sm:col-span-2 space-y-1.5">
+                    <label for="commission_partner_id" class="block font-bold text-[#0B1F3A] uppercase tracking-wider text-[11px]">
+                        Select Eligible Partner <span class="text-rose-600">*</span>
+                    </label>
+                    <input type="text" x-model="partnerSearch" placeholder="Search partner by name or code..."
+                           class="w-full rounded-xl border border-[#E8ECF3] bg-[#F5F6FC] px-3 py-2 text-xs text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A] focus:bg-white mb-1.5">
+                    <select id="commission_partner_id" name="commission_partner_id" :required="enabled"
+                            class="w-full rounded-xl border border-[#E8ECF3] bg-[#F5F6FC] px-3.5 py-2.5 text-xs text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A] focus:bg-white">
+                        <option value="">-- Select Partner --</option>
+                        @foreach($partners ?? [] as $p)
+                            @php $pLabel = ($p->company_name ?: $p->contact_name) . ' (' . $p->partner_code . ') — ' . ucfirst($p->status); @endphp
+                            <option value="{{ $p->id }}"
+                                    data-search="{{ strtolower($pLabel) }}"
+                                    x-show="!partnerSearch || $el.dataset.search.includes(partnerSearch.toLowerCase())"
+                                    @selected($commPartnerId === (int) $p->id)>
+                                {{ $pLabel }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="commission_type" class="block font-bold text-[#0B1F3A] uppercase tracking-wider text-[11px]">
+                        Calculation Type <span class="text-rose-600">*</span>
+                    </label>
+                    <select id="commission_type" name="commission_type" x-model="commType" :required="enabled"
+                            class="w-full rounded-xl border border-[#E8ECF3] bg-[#F5F6FC] px-3.5 py-2.5 text-xs text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A] focus:bg-white">
+                        <option value="percentage">Percentage (%)</option>
+                        <option value="fixed">Fixed Amount (₹)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="commission_value" class="block font-bold text-[#0B1F3A] uppercase tracking-wider text-[11px]">
+                        Commission Value <span class="text-rose-600">*</span>
+                    </label>
+                    <input id="commission_value" type="number" step="0.01" min="0.01" :max="commType === 'percentage' ? 100 : 9999999"
+                           name="commission_value" value="{{ $commValue }}" :required="enabled"
+                           :placeholder="commType === 'percentage' ? 'e.g. 10' : 'e.g. 1000'"
+                           class="w-full rounded-xl border border-[#E8ECF3] bg-[#F5F6FC] px-3.5 py-2.5 text-xs font-mono text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A] focus:bg-white">
+                </div>
+
+                <div class="sm:col-span-2 space-y-1.5">
+                    <label for="commission_basis" class="block font-bold text-[#0B1F3A] uppercase tracking-wider text-[11px]">
+                        Calculation Basis <span class="text-rose-600">*</span>
+                    </label>
+                    <select id="commission_basis" name="commission_basis" :required="enabled"
+                            class="w-full rounded-xl border border-[#E8ECF3] bg-[#F5F6FC] px-3.5 py-2.5 text-xs text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A] focus:bg-white">
+                        <option value="collected_amount" @selected($commBasis === 'collected_amount')>Collected Amount (Recommended — Paid Installments Only)</option>
+                        <option value="invoice_total" @selected($commBasis === 'invoice_total')>Invoice Total</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2 space-y-1.5">
+                    <label for="commission_notes" class="block font-bold text-[#0B1F3A] uppercase tracking-wider text-[11px]">Commission Notes (Internal)</label>
+                    <input id="commission_notes" type="text" name="commission_notes" value="{{ $commNotes }}"
+                           placeholder="e.g. Special partner commission approved for this project."
+                           class="w-full rounded-xl border border-[#E8ECF3] bg-[#F5F6FC] px-3.5 py-2.5 text-xs text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A] focus:bg-white">
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Terms & Customer Notes -->
         <div class="bg-white rounded-3xl border border-[#E8ECF3] p-6 sm:p-7 shadow-xs space-y-5">
             <div class="border-b border-[#E8ECF3] pb-3.5">
-                <h2 class="text-sm font-extrabold text-[#0B1F3A] uppercase tracking-wider">4. Terms &amp; Notes</h2>
+                <h2 class="text-sm font-extrabold text-[#0B1F3A] uppercase tracking-wider">5. Terms &amp; Notes</h2>
                 <p class="text-[11px] text-slate-500 mt-0.5">Clearly separate customer-facing terms from internal team notes.</p>
             </div>
 

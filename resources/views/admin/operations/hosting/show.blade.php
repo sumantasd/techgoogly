@@ -29,5 +29,7 @@
         <div><span class="text-slate-400">Renewal Price:</span> <strong class="font-mono text-[#0B1F3A]">{{ $hosting->currency }} {{ number_format((float)$hosting->renewal_price, 2) }} ({{ $hosting->billing_cycle }})</strong></div>
         <div><span class="text-slate-400">Control Panel:</span> <strong class="text-[#0B1F3A]">{{ $hosting->control_panel_url ?? '—' }}</strong></div>
     </div>
+
+    @include('admin.operations.partials.service-billing-history', ['serviceModel' => $hosting])
 </div>
 @endsection

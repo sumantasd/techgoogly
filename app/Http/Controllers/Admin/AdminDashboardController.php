@@ -23,8 +23,62 @@ class AdminDashboardController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        
-        // Date Range Filter Logic
+
+        if (!$user->isAdmin()) {
+            $accessibleProjects = \App\Models\Project::with(['customer:id,company_name,contact_name'])
+                ->where(function ($q) use ($user) {
+                    $q->where('project_manager_id', $user->id)
+                        ->orWhere('created_by', $user->id)
+                        ->orWhereHas('assignments', fn ($a) => $a->where('user_id', $user->id)->where('is_active', true))
+                        ->orWhereHas('tasks', fn ($t) => $t->where('assigned_to_user_id', $user->id));
+                })
+                ->latest('id')
+                ->take(8)
+                ->get();
+
+            $assignedTasks = \App\Models\ProjectTask::with(['project:id,project_code,title'])
+                ->where('assigned_to_user_id', $user->id)
+                ->where('status', '!=', 'completed')
+                ->orderBy('due_date')
+                ->take(10)
+                ->get();
+
+            $pendingTaskCount = \App\Models\ProjectTask::where('assigned_to_user_id', $user->id)
+                ->whereIn('status', ['todo', 'in_progress', 'in_review'])
+                ->count();
+
+            $overdueTaskCount = \App\Models\ProjectTask::where('assigned_to_user_id', $user->id)
+                ->where('status', '!=', 'completed')
+                ->whereNotNull('due_date')
+                ->whereDate('due_date', '<', now()->toDateString())
+                ->count();
+
+            $assignedTickets = $user->hasPermission('tickets.view')
+                ? \App\Models\SupportTicket::with(['customer:id,company_name,contact_name'])
+                    ->where('assigned_to_user_id', $user->id)
+                    ->whereNotIn('status', ['closed'])
+                    ->latest('id')
+                    ->take(6)
+                    ->get()
+                : collect();
+
+            $staffActivities = ActivityLog::where('user_id', $user->id)
+                ->latest()
+                ->take(8)
+                ->get();
+
+            return view('admin.staff-dashboard', compact(
+                'user',
+                'accessibleProjects',
+                'assignedTasks',
+                'pendingTaskCount',
+                'overdueTaskCount',
+                'assignedTickets',
+                'staffActivities'
+            ));
+        }
+
+        // Date Range Filter Logic (Admin Only)
         $range = $request->get('range', '30_days');
         $queryDate = match($range) {
             'today' => now()->startOfDay(),

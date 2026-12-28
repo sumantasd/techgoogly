@@ -64,14 +64,18 @@ class ClientFinanceController extends Controller
         return back()->with('success', "Quotation {$quotation->quotation_number} has been marked as {$data['decision']}.");
     }
 
-    public function invoices(Request $request)
+    public function invoices(Request $request, \App\Services\Operations\RenewalLifecycleService $lifecycle)
     {
         $customer = $request->user()->customer;
         $invoices = $customer
-            ? Invoice::where('customer_id', $customer->id)->where('status', '!=', 'draft')->latest('id')->paginate(12)
+            ? Invoice::with(['serviceRenewal.renewable', 'projectMilestone:id,title'])
+                ->where('customer_id', $customer->id)
+                ->where('status', '!=', 'draft')
+                ->latest('id')
+                ->paginate(12)
             : collect();
 
-        return view('client.finance.invoices', compact('invoices'));
+        return view('client.finance.invoices', compact('invoices', 'lifecycle'));
     }
 
     public function showInvoice(Invoice $invoice, \App\Services\Payments\CentralPaymentService $paymentService, \App\Services\Payments\PlatformFeeCalculator $feeCalc)
@@ -104,25 +108,25 @@ class ClientFinanceController extends Controller
         return $pdf->download($invoice->invoice_number . '.pdf');
     }
 
-    public function payments(Request $request)
+    public function payments(Request $request, \App\Services\Operations\RenewalLifecycleService $lifecycle)
     {
         $customer = $request->user()->customer;
         $payments = $customer
-            ? Payment::with(['invoice:id,invoice_number,project_id', 'invoice.project:id,title', 'receipt:id,payment_id,receipt_number'])
+            ? Payment::with(['invoice:id,invoice_number,project_id,title', 'invoice.project:id,title', 'receipt:id,payment_id,receipt_number'])
                 ->where('customer_id', $customer->id)
                 ->latest('id')
                 ->paginate(12)
             : collect();
 
         $gatewayTransactions = $customer
-            ? \App\Models\PaymentGatewayTransaction::with(['invoice:id,invoice_number', 'projectMilestone:id,title'])
+            ? \App\Models\PaymentGatewayTransaction::with(['invoice:id,invoice_number,service_renewal_id', 'invoice.serviceRenewal.renewable', 'projectMilestone:id,title'])
                 ->where('customer_id', $customer->id)
                 ->latest('id')
                 ->take(15)
                 ->get()
             : collect();
 
-        return view('client.finance.payments', compact('payments', 'gatewayTransactions'));
+        return view('client.finance.payments', compact('payments', 'gatewayTransactions', 'lifecycle'));
     }
 
     public function receipts(Request $request)
@@ -155,11 +159,15 @@ class ClientFinanceController extends Controller
             ->download($receipt->receipt_number . '.pdf');
     }
 
-    public function dues(Request $request, \App\Services\Payments\ProjectMilestoneBillingService $billingService)
-    {
+    public function dues(
+        Request $request,
+        \App\Services\Payments\ProjectMilestoneBillingService $billingService,
+        \App\Services\Operations\RenewalLifecycleService $lifecycle
+    ) {
         $customer = $request->user()->customer;
-        $invoices = $customer
-            ? Invoice::with('project:id,title')
+
+        $allOpenInvoices = $customer
+            ? Invoice::with(['project:id,title', 'serviceRenewal.renewable'])
                 ->where('customer_id', $customer->id)
                 ->whereNotIn('status', ['draft', 'paid', 'cancelled'])
                 ->where('balance_due', '>', 0)
@@ -167,24 +175,49 @@ class ClientFinanceController extends Controller
                 ->get()
             : collect();
 
+        $invoices = $allOpenInvoices->filter(function (Invoice $inv) use ($lifecycle) {
+            if (!$inv->serviceRenewal) {
+                return true;
+            }
+            return $lifecycle->renewalEligibility($inv->serviceRenewal->renewable)['is_eligible'];
+        })->values();
+
+        $invoicedMilestoneIds = $invoices->pluck('project_milestone_id')->filter()->unique();
+        $invoicedRenewalIds = $invoices->pluck('service_renewal_id')->filter()->unique();
+
+        // Only show milestones not already represented in Pending Invoices (prevents duplicate Pay Now)
         $unpaidMilestones = $customer
-            ? \App\Models\ProjectMilestone::with(['project:id,title,currency,budget', 'invoice:id,invoice_number'])
+            ? \App\Models\ProjectMilestone::with(['project:id,title,currency,budget', 'invoice:id,invoice_number,status,balance_due'])
                 ->whereHas('project', fn ($q) => $q->where('customer_id', $customer->id))
                 ->where('is_client_visible', true)
                 ->whereNotNull('billing_type')
                 ->whereNotIn('payment_status', ['paid', 'waived'])
+                ->when($invoicedMilestoneIds->isNotEmpty(), fn ($q) => $q->whereNotIn('id', $invoicedMilestoneIds))
                 ->orderBy('due_date')
                 ->get()
             : collect();
 
-        $dueRenewals = $customer
-            ? \App\Models\ServiceRenewal::where('customer_id', $customer->id)
+        $allOpenRenewals = $customer
+            ? \App\Models\ServiceRenewal::with('renewable')
+                ->where('customer_id', $customer->id)
                 ->whereNotIn('status', ['cancelled', 'waived', 'renewed'])
                 ->where('payment_status', '!=', 'paid')
                 ->orderBy('due_date')
                 ->get()
             : collect();
 
-        return view('client.finance.dues', compact('invoices', 'unpaidMilestones', 'dueRenewals', 'billingService'));
+        // Only show eligible renewals not already represented in Pending Invoices
+        $dueRenewals = $allOpenRenewals->filter(function ($ren) use ($lifecycle, $invoicedRenewalIds) {
+            if ($invoicedRenewalIds->contains($ren->id)) {
+                return false;
+            }
+            return $ren->renewable ? $lifecycle->renewalEligibility($ren->renewable)['is_eligible'] : true;
+        })->values();
+
+        $scheduledRenewals = $allOpenRenewals->reject(
+            fn ($ren) => $ren->renewable ? $lifecycle->renewalEligibility($ren->renewable)['is_eligible'] : true
+        )->values();
+
+        return view('client.finance.dues', compact('invoices', 'unpaidMilestones', 'dueRenewals', 'scheduledRenewals', 'billingService', 'lifecycle'));
     }
 }

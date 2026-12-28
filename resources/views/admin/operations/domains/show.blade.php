@@ -33,5 +33,7 @@
             <div class="sm:col-span-2"><span class="text-slate-400 block mb-1">DNS Notes:</span><div class="text-slate-700 whitespace-pre-line">{{ $domain->dns_notes }}</div></div>
         @endif
     </div>
+
+    @include('admin.operations.partials.service-billing-history', ['serviceModel' => $domain])
 </div>
 @endsection

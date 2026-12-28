@@ -289,14 +289,23 @@ class FinancialCalculationService
                         'stop_reason' => 'paid',
                         'renewed_at' => now(),
                     ]);
-                    if ($renewal->renewable
-                        && !in_array($renewal->service_category, ['maintenance_monthly', 'maintenance_quarterly', 'maintenance_half_yearly', 'amc_yearly'], true)
-                        && isset($renewal->renewable->expiry_date)
-                        && $renewal->next_expiry_date) {
-                        $renewal->renewable->update([
-                            'expiry_date' => $renewal->next_expiry_date->toDateString(),
-                            'status' => 'active',
-                        ]);
+                    if ($renewal->renewable && $renewal->next_expiry_date) {
+                        if ($renewal->renewable instanceof \App\Models\MaintenanceContract) {
+                            $updates = [
+                                'next_billing_date' => $renewal->next_expiry_date->toDateString(),
+                                'status' => 'active',
+                            ];
+                            if ($renewal->renewable->end_date && $renewal->renewable->end_date->lt($renewal->next_expiry_date)) {
+                                $updates['end_date'] = $renewal->next_expiry_date->toDateString();
+                            }
+                            $renewal->renewable->update($updates);
+                        } elseif (!in_array($renewal->service_category, ['maintenance_monthly', 'maintenance_quarterly', 'maintenance_half_yearly', 'amc_yearly'], true)
+                            && isset($renewal->renewable->expiry_date)) {
+                            $renewal->renewable->update([
+                                'expiry_date' => $renewal->next_expiry_date->toDateString(),
+                                'status' => 'active',
+                            ]);
+                        }
                     }
                 }
             }
@@ -328,6 +337,50 @@ class FinancialCalculationService
                 "Verified payment {$lockedPayment->payment_reference}; invoice {$lockedInvoice->invoice_number} status is now {$newStatus}",
                 $lockedPayment
             );
+
+            app(\App\Services\Partner\PartnerCommissionService::class)->syncCommissionForVerifiedPayment($lockedPayment, $verifier);
+
+            $lockedInvoice->loadMissing('customer');
+            $lockedPayment->load('receipt');
+            $custEmail = $lockedInvoice->customer?->email;
+            $custName = $lockedInvoice->customer?->contact_name ?: ($lockedInvoice->customer?->company_name ?? 'Customer');
+
+            if ($custEmail) {
+                $emailSvc = app(\App\Services\Email\TransactionalEmailService::class);
+                $emailSvc->queueVerifiedPaymentNotification(
+                    'payment_received',
+                    $lockedPayment->id,
+                    true,
+                    $custEmail,
+                    $custName,
+                    [
+                        'invoice_number' => $lockedInvoice->invoice_number,
+                        'receipt_number' => $lockedPayment->receipt?->receipt_number ?? '',
+                        'amount' => $lockedPayment->currency . ' ' . number_format((float) $lockedPayment->amount, 2),
+                        'cta_text' => 'View Invoice',
+                        'cta_url' => route('client.invoices.show', $lockedInvoice),
+                    ],
+                    $lockedPayment
+                );
+
+                if ($lockedPayment->receipt) {
+                    $emailSvc->queueVerifiedPaymentNotification(
+                        'receipt_generated',
+                        $lockedPayment->id,
+                        true,
+                        $custEmail,
+                        $custName,
+                        [
+                            'receipt_number' => $lockedPayment->receipt->receipt_number,
+                            'invoice_number' => $lockedInvoice->invoice_number,
+                            'amount' => $lockedPayment->currency . ' ' . number_format((float) $lockedPayment->amount, 2),
+                            'cta_text' => 'View Receipt',
+                            'cta_url' => route('client.receipts.show', $lockedPayment->receipt),
+                        ],
+                        $lockedPayment->receipt
+                    );
+                }
+            }
 
             return $lockedPayment->fresh(['receipt', 'invoice']);
         });
@@ -379,7 +432,7 @@ class FinancialCalculationService
             'tagline' => (string) ($settings['tagline'] ?? 'Innovation For You'),
             'email' => (string) ($settings['contact_email'] ?? 'info@techgoogly.com'),
             'phone' => (string) ($settings['contact_phone'] ?? '+91 6295710238'),
-            'address' => (string) ($settings['office_address'] ?? 'Ranaghat, Nadia, West Bengal, India'),
+            'address' => (string) ($settings['office_address'] ?? '2 No. Park Street Road, Near Surendra Cinema Hall, Ranaghat - 741201, West Bengal, India'),
             'website' => $website,
             'logo_data_uri' => $logoDataUri,
         ];

@@ -114,8 +114,9 @@ class AdminCustomerController extends Controller
                     'email' => $data['login_email'],
                     'phone' => $data['phone'],
                     'role' => $customerRole->name,
-                    'status' => 'invited',
+                    'status' => 'active',
                     'is_active' => true,
+                    'email_verified_at' => now(),
                     'password' => Hash::make($data['portal_password']),
                 ]);
                 $user->roles()->sync([$customerRole->id]);
@@ -138,7 +139,7 @@ class AdminCustomerController extends Controller
                 'state' => $data['state'] ?? null,
                 'country' => $data['country'] ?? null,
                 'notes' => $data['notes'] ?? null,
-                'login_status' => $enableLogin ? 'invited' : 'none',
+                'login_status' => $enableLogin ? 'active' : 'none',
                 'status' => 'active',
                 'lifecycle_stage' => $data['lifecycle_stage'] ?? 'onboarding',
                 'approval_status' => 'approved',
@@ -189,8 +190,16 @@ class AdminCustomerController extends Controller
             );
         }
 
-        if ($enableLogin) {
-            return $this->issueCustomerInvite($customer, $invitations, false);
+        if ($enableLogin && $customer->user) {
+            app(\App\Services\Email\AccountCredentialEmailService::class)->queueCredentialEmail(
+                $customer->user,
+                'Customer',
+                $data['portal_password'],
+                $customer
+            );
+
+            return redirect()->route('admin.customers.show', $customer)
+                ->with('success', "Customer {$customer->customer_code} created with active portal login. Credentials email queued.");
         }
 
         return redirect()->route('admin.customers.show', $customer)->with('success', "Customer {$customer->customer_code} created.");
@@ -401,6 +410,23 @@ class AdminCustomerController extends Controller
         });
 
         ActivityLog::record('customer_partner_assigned', 'customers', "Assigned partner #{$data['partner_id']} ({$data['mode']}) to {$customer->customer_code}", $customer, $data);
+
+        $assignedPartner = \App\Models\ChannelPartner::find($data['partner_id']);
+        if ($assignedPartner?->email) {
+            app(\App\Services\Email\TransactionalEmailService::class)->queueEventEmail(
+                'partner_customer_assigned',
+                $assignedPartner->email,
+                $assignedPartner->contact_name ?: $assignedPartner->company_name,
+                [
+                    'company_name' => $customer->company_name ?: $customer->contact_name,
+                    'customer_code' => $customer->customer_code,
+                    'cta_text' => 'View Customer',
+                    'cta_url' => route('partner.customers.show', $customer),
+                ],
+                'partner-customer-assigned:' . $customer->id . ':' . $assignedPartner->id,
+                $customer
+            );
+        }
 
         return back()->with('success', 'Partner assignment updated while preserving full assignment history.');
     }

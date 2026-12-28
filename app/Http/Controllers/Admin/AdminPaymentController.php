@@ -19,7 +19,7 @@ class AdminPaymentController extends Controller
         $this->authorize('viewAny', Payment::class);
 
         $query = Payment::with([
-            'invoice:id,invoice_number,title,billable_type,billable_id',
+            'invoice:id,invoice_number,title,billable_type,billable_id,grand_total,paid_amount,balance_due,status',
             'customer:id,company_name,contact_name',
             'verifier:id,name',
             'rejecter:id,name',
@@ -78,6 +78,9 @@ class AdminPaymentController extends Controller
     {
         $this->authorize('verify', $payment);
 
+        if ($payment->gateway_code !== null) {
+            return back()->with('error', 'Online gateway payments cannot be manually approved without verified gateway confirmation.');
+        }
         if ($payment->status === 'verified') {
             return back()->with('error', "Payment {$payment->payment_reference} is already verified.");
         }
@@ -93,6 +96,10 @@ class AdminPaymentController extends Controller
     public function reject(Request $request, Payment $payment)
     {
         $this->authorize('verify', $payment);
+
+        if ($payment->gateway_code !== null) {
+            return back()->with('error', 'Online gateway payments cannot be manually rejected.');
+        }
 
         $data = $request->validate([
             'rejection_reason' => ['nullable', 'string', 'max:1000'],

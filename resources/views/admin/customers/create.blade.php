@@ -271,7 +271,7 @@
                     </div>
 
                     <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900">
-                        <strong>Security Policy:</strong> The temporary password is never included in emails or logs. Upon saving, the customer receives a single-use 48-hour setup link to set their own password.
+                        <strong>Security Policy:</strong> Passwords are stored strictly as hashes and never written to application logs or plain queue payloads. The customer receives their login URL, login email, and initial password via encrypted transactional delivery.
                     </div>
                 </div>
             </div>

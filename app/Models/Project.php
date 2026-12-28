@@ -18,6 +18,11 @@ class Project extends Model
         'customer_id',
         'quotation_id',
         'partner_id',
+        'partner_commission_enabled',
+        'commission_type',
+        'commission_rate',
+        'commission_calculation_basis',
+        'commission_notes',
         'service_id',
         'project_manager_id',
         'title',
@@ -41,6 +46,8 @@ class Project extends Model
         'target_end_date' => 'date',
         'completed_at' => 'datetime',
         'budget' => 'decimal:2',
+        'commission_rate' => 'decimal:2',
+        'partner_commission_enabled' => 'boolean',
     ];
 
     public static function generateCode(): string

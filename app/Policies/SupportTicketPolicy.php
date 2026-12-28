@@ -18,6 +18,9 @@ class SupportTicketPolicy
         if ($user->isCustomer()) {
             return $user->customer !== null;
         }
+        if ($user->isPartner()) {
+            return $user->channelPartner !== null;
+        }
         return false;
     }
 
@@ -33,6 +36,9 @@ class SupportTicketPolicy
         if ($user->isCustomer() && $user->customer !== null) {
             return (int) $ticket->customer_id === (int) $user->customer->id;
         }
+        if ($user->isPartner() && $user->channelPartner !== null) {
+            return (int) $ticket->partner_id === (int) $user->channelPartner->id;
+        }
         return false;
     }
 
@@ -47,6 +53,9 @@ class SupportTicketPolicy
         }
         if ($user->isCustomer() && $user->customer !== null) {
             return (int) $ticket->customer_id === (int) $user->customer->id;
+        }
+        if ($user->isPartner() && $user->channelPartner !== null) {
+            return (int) $ticket->partner_id === (int) $user->channelPartner->id;
         }
         return false;
     }

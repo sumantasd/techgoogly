@@ -56,6 +56,7 @@ class AdminProjectMilestoneController extends Controller
             'is_client_visible' => ['nullable', 'boolean'],
         ]);
 
+        $prevStatus = $milestone->status;
         $milestone->update([
             'title' => $data['title'],
             'deliverables' => $data['deliverables'] ?? null,
@@ -67,6 +68,25 @@ class AdminProjectMilestoneController extends Controller
         ]);
 
         ActivityLog::record('milestone_updated', 'projects', "Updated milestone '{$milestone->title}'", $milestone->project);
+
+        if ($data['status'] === 'completed' && $prevStatus !== 'completed') {
+            $milestone->project->loadMissing('customer');
+            if ($milestone->project->customer?->email) {
+                app(\App\Services\Email\TransactionalEmailService::class)->queueEventEmail(
+                    'milestone_completed',
+                    $milestone->project->customer->email,
+                    $milestone->project->customer->contact_name ?: ($milestone->project->customer->company_name ?? 'Customer'),
+                    [
+                        'milestone_title' => $milestone->title,
+                        'project_title' => $milestone->project->title,
+                        'cta_text' => 'View Project',
+                        'cta_url' => route('client.projects.show', $milestone->project),
+                    ],
+                    'milestone-completed:' . $milestone->id,
+                    $milestone
+                );
+            }
+        }
 
         return back()->with('success', "Milestone '{$milestone->title}' updated.");
     }

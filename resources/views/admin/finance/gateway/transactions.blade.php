@@ -63,6 +63,7 @@
                         <th class="px-4 py-3">Base / Fee / Total</th>
                         <th class="px-4 py-3">Verified</th>
                         <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E8ECF3]">
@@ -90,9 +91,23 @@
                                 @if($txn->webhook_verified) &bull; Webhook OK @endif
                             </td>
                             <td class="px-4 py-3 uppercase font-bold">{{ $txn->status }}</td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                @if(in_array($txn->status, ['pending', 'failed'], true) && $txn->gateway_order_id)
+                                    @can('verify', \App\Models\Payment::class)
+                                        <form method="POST" action="{{ route('admin.payment-gateway.transactions.reconcile', $txn) }}" class="inline">
+                                            @csrf
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#0B1F3A] hover:bg-[#F4511E] text-white text-[11px] font-bold transition cursor-pointer">
+                                                Reconcile
+                                            </button>
+                                        </form>
+                                    @endcan
+                                @else
+                                    <span class="text-[11px] text-slate-400">—</span>
+                                @endif
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No matching transactions.</td></tr>
+                        <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No matching transactions.</td></tr>
                     @endforelse
                 </tbody>
             </table>

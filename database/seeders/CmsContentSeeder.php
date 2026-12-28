@@ -32,7 +32,7 @@ class CmsContentSeeder extends Seeder
             ['group' => 'contact', 'key' => 'contact_email', 'value' => 'info@techgoogly.com', 'type' => 'text', 'label' => 'Contact Email'],
             ['group' => 'contact', 'key' => 'contact_phone', 'value' => '+91 6295710238', 'type' => 'text', 'label' => 'Contact Phone'],
             ['group' => 'contact', 'key' => 'contact_whatsapp', 'value' => '+916295710238', 'type' => 'text', 'label' => 'WhatsApp Number'],
-            ['group' => 'contact', 'key' => 'office_address', 'value' => 'Ranaghat, Nadia, West Bengal, India', 'type' => 'text', 'label' => 'Office Address'],
+            ['group' => 'contact', 'key' => 'office_address', 'value' => '2 No. Park Street Road, Near Surendra Cinema Hall, Ranaghat - 741201, West Bengal, India', 'type' => 'text', 'label' => 'Office Address'],
             ['group' => 'social', 'key' => 'social_linkedin', 'value' => 'https://www.linkedin.com/company/techgoogly/', 'type' => 'text', 'label' => 'LinkedIn URL'],
             ['group' => 'social', 'key' => 'social_youtube', 'value' => 'https://www.youtube.com/@TechGooglyIndia', 'type' => 'text', 'label' => 'YouTube URL'],
             ['group' => 'social', 'key' => 'social_instagram', 'value' => 'https://www.instagram.com/tech.googly/', 'type' => 'text', 'label' => 'Instagram URL'],

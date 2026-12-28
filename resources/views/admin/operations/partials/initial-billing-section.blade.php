@@ -10,8 +10,8 @@
             <label class="block text-xs font-bold text-slate-600 mb-1">Payment Collection Method</label>
             <select name="payment_collection_method" x-model="method" class="w-full rounded-xl border border-[#E8ECF3] bg-white px-3 py-2 text-xs font-bold">
                 <option value="none">No Initial Invoice (Record Asset Only)</option>
-                <option value="online">Online Payment — Request Customer Payment</option>
-                <option value="manual">Manual / Offline Payment — Record Payment</option>
+                <option value="online">Customer Online Payment</option>
+                <option value="manual">Admin Manual Payment</option>
             </select>
         </div>
         <div x-show="method !== 'none'">
@@ -24,6 +24,13 @@
             <input type="date" name="payment_due_date" value="{{ old('payment_due_date', now()->addDays(7)->toDateString()) }}"
                    class="w-full rounded-xl border border-[#E8ECF3] bg-white px-3 py-2 text-xs">
         </div>
+    </div>
+
+    <div x-show="method === 'online'" class="rounded-xl bg-blue-50 border border-blue-200 px-4 py-3 text-xs font-semibold text-blue-900">
+        An invoice will be generated and made available for online payment.
+    </div>
+    <div x-show="method === 'manual'" class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs font-semibold text-amber-900">
+        Create the invoice first, then record the actual amount received from the customer.
     </div>
 
     <div x-show="method !== 'none'" class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-[#E8ECF3]">

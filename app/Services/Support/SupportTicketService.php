@@ -3,6 +3,7 @@
 namespace App\Services\Support;
 
 use App\Models\ActivityLog;
+use App\Models\ChannelPartner;
 use App\Models\Customer;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketAttachment;
@@ -20,6 +21,53 @@ class SupportTicketService
     public function __construct(
         private TransactionalEmailService $emailService,
     ) {}
+
+    /**
+     * @param array<int, UploadedFile> $files
+     */
+    public function createTicketForPartner(ChannelPartner $partner, User $actor, array $data, array $files = []): SupportTicket
+    {
+        return DB::transaction(function () use ($partner, $actor, $data, $files) {
+            $ticket = SupportTicket::create([
+                'ticket_number' => SupportTicket::generateNumber(),
+                'customer_id' => $data['customer_id'] ?? null,
+                'partner_id' => $partner->id,
+                'created_by_user_id' => $actor->id,
+                'project_id' => $data['project_id'] ?? null,
+                'subject' => trim((string) $data['subject']),
+                'category' => $data['category'],
+                'priority' => $data['priority'] ?? 'normal',
+                'status' => 'open',
+                'description' => trim((string) $data['description']),
+                'customer_unread' => false,
+                'staff_unread' => true,
+            ]);
+
+            $msg = SupportTicketMessage::create([
+                'ticket_id' => $ticket->id,
+                'sender_user_id' => $actor->id,
+                'sender_type' => 'customer',
+                'message' => $ticket->description,
+                'is_internal_note' => false,
+            ]);
+
+            $this->storeAttachments($ticket, $msg, $actor, $files, false);
+
+            SupportTicketHistory::create([
+                'ticket_id' => $ticket->id,
+                'actor_user_id' => $actor->id,
+                'action' => 'created',
+                'previous_value' => null,
+                'new_value' => 'open',
+                'note' => "Ticket created by partner {$partner->partner_code}.",
+                'created_at' => now(),
+            ]);
+
+            ActivityLog::record('partner_ticket_created', 'support_tickets', "Partner {$partner->partner_code} created ticket {$ticket->ticket_number}", $ticket);
+
+            return $ticket->fresh(['messages', 'attachments', 'histories']);
+        });
+    }
 
     /**
      * @param array<int, UploadedFile> $files
@@ -156,17 +204,23 @@ class SupportTicketService
                 }
                 $locked->save();
 
-                if ($locked->customer && $locked->customer->email) {
+                $rcptEmail = $locked->partner_id ? ($locked->partner?->email) : ($locked->customer?->email);
+                $rcptName = $locked->partner_id
+                    ? ($locked->partner?->contact_name ?: ($locked->partner?->company_name ?? 'Partner'))
+                    : ($locked->customer?->contact_name ?? 'Customer');
+                $ctaUrl = $locked->partner_id ? route('partner.tickets.show', $locked) : route('client.tickets.show', $locked);
+
+                if ($rcptEmail) {
                     $this->emailService->queueEventEmail(
                         'ticket_staff_replied',
-                        $locked->customer->email,
-                        $locked->customer->contact_name,
+                        $rcptEmail,
+                        $rcptName,
                         [
                             'ticket_number' => $locked->ticket_number,
                             'ticket_subject' => $locked->subject,
                             'subject' => "New Reply on Ticket {$locked->ticket_number} — Tech Googly",
                             'cta_text' => 'View Reply',
-                            'cta_url' => route('client.tickets.show', $locked),
+                            'cta_url' => $ctaUrl,
                         ],
                         'ticket-staff-reply:' . $msg->id,
                         $locked
@@ -276,7 +330,13 @@ class SupportTicketService
 
             ActivityLog::record('ticket_status_changed', 'support_tickets', "Ticket {$locked->ticket_number} changed {$prevStatus} -> {$newStatus}", $locked);
 
-            if ($locked->customer && $locked->customer->email && $prevStatus !== $newStatus) {
+            $rcptEmail = $locked->partner_id ? ($locked->partner?->email) : ($locked->customer?->email);
+            $rcptName = $locked->partner_id
+                ? ($locked->partner?->contact_name ?: ($locked->partner?->company_name ?? 'Partner'))
+                : ($locked->customer?->contact_name ?? 'Customer');
+            $ctaUrl = $locked->partner_id ? route('partner.tickets.show', $locked) : route('client.tickets.show', $locked);
+
+            if ($rcptEmail && $prevStatus !== $newStatus) {
                 $eventKey = match ($newStatus) {
                     'resolved' => 'ticket_resolved',
                     'closed' => 'ticket_closed',
@@ -284,15 +344,15 @@ class SupportTicketService
                 };
                 $this->emailService->queueEventEmail(
                     $eventKey,
-                    $locked->customer->email,
-                    $locked->customer->contact_name,
+                    $rcptEmail,
+                    $rcptName,
                     [
                         'ticket_number' => $locked->ticket_number,
                         'ticket_subject' => $locked->subject,
                         'ticket_status' => SupportTicket::STATUSES[$newStatus] ?? ucfirst($newStatus),
                         'subject' => "Ticket {$locked->ticket_number} Status Updated — Tech Googly",
                         'cta_text' => 'View Ticket',
-                        'cta_url' => route('client.tickets.show', $locked),
+                        'cta_url' => $ctaUrl,
                     ],
                     'ticket-status:' . $locked->id . ':' . $newStatus . ':' . now()->timestamp,
                     $locked

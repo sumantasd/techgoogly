@@ -36,7 +36,7 @@
             </div>
         </div>
 
-        @if($transaction->status === 'captured')
+        @if($transaction->status === 'captured' || ($transaction->invoice && ($transaction->invoice->status === 'paid' || (float) $transaction->invoice->balance_due <= 0)))
             <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-bold text-emerald-800">
                 Payment verified and settled!
                 <a href="{{ route('client.payments.index') }}" class="underline ml-2">View Payment History &amp; Receipts</a>
@@ -51,6 +51,7 @@
             </div>
 
             @if($transaction->gateway_code === 'razorpay' && !empty($transaction->checkout_payload['key_id']))
+                <div id="client-rzp-error-box" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-semibold text-red-700"></div>
                 <button type="button" id="rzp-pay-btn"
                         class="w-full py-3 rounded-xl bg-[#F4511E] hover:bg-[#d94315] text-white font-extrabold text-sm transition cursor-pointer">
                     Pay with Razorpay
@@ -64,21 +65,30 @@
                 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
                 <script>
                     document.getElementById('rzp-pay-btn')?.addEventListener('click', function () {
+                        var errBox = document.getElementById('client-rzp-error-box');
+                        if (typeof Razorpay === 'undefined') {
+                            if (errBox) { errBox.textContent = 'Unable to load Razorpay Checkout SDK. Please refresh and retry.'; errBox.classList.remove('hidden'); }
+                            return;
+                        }
                         var payload = @json($transaction->checkout_payload);
                         var rzp = new Razorpay({
                             key: payload.key_id,
                             amount: payload.amount,
-                            currency: payload.currency,
+                            currency: payload.currency || 'INR',
                             name: payload.name || 'Tech Googly',
                             description: payload.description || '',
                             order_id: payload.order_id,
                             prefill: payload.prefill || {},
+                            theme: { color: '#F4511E' },
                             handler: function (response) {
                                 document.getElementById('rzp_order_id').value = response.razorpay_order_id;
                                 document.getElementById('rzp_payment_id').value = response.razorpay_payment_id;
                                 document.getElementById('rzp_signature').value = response.razorpay_signature;
                                 document.getElementById('rzp-callback-form').submit();
                             }
+                        });
+                        rzp.on('payment.failed', function (resp) {
+                            if (errBox) { errBox.textContent = resp?.error?.description || 'Razorpay payment failed. Please try again.'; errBox.classList.remove('hidden'); }
                         });
                         rzp.open();
                     });

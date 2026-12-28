@@ -96,9 +96,11 @@ class MobileBottomNavigationTest extends TestCase
             ->assertOk()
             ->assertSee('Partner Mobile Navigation')
             ->assertSee('Home')
-            ->assertSee('Referrals')
-            ->assertSee('Add Client')
+            ->assertSee('Customers')
+            ->assertSee('Services')
+            ->assertSee('Commission')
             ->assertSee('More')
+            ->assertSee('KYC')
             ->assertDontSee('Admin Mobile Navigation')
             ->assertDontSee('Client Mobile Navigation');
 

@@ -30,7 +30,7 @@ class ClientPaymentGatewayController extends Controller
         $projects = \App\Models\Project::with([
             'milestones' => fn ($q) => $q->where('is_client_visible', true)
                 ->whereNotNull('billing_type')
-                ->with('invoice:id,invoice_number,status,balance_due')
+                ->with('invoice:id,invoice_number,status,paid_amount,balance_due')
                 ->orderBy('sort_order')
                 ->orderBy('due_date'),
         ])
@@ -83,6 +83,19 @@ class ClientPaymentGatewayController extends Controller
     {
         abort_unless((int) $invoice->customer_id === $this->customerId($request), 403);
         abort_if(in_array($invoice->status, ['draft', 'paid', 'cancelled'], true) || (float) $invoice->balance_due <= 0, 422, 'Invoice is not payable.');
+        $invoice->loadMissing('serviceRenewal.renewable');
+        if ($invoice->serviceRenewal) {
+            $hasActivePending = PaymentGatewayTransaction::where('invoice_id', $invoice->id)
+                ->where('status', 'pending')
+                ->whereNotNull('gateway_order_id')
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->exists();
+
+            if (!$hasActivePending && (float) $invoice->paid_amount <= 0) {
+                app(\App\Services\Operations\RenewalLifecycleService::class)
+                    ->assertRenewalEligible($invoice->serviceRenewal->renewable, $invoice->serviceRenewal);
+            }
+        }
 
         $category = $paymentService->resolveInvoiceCategory($invoice);
         $breakdown = $feeCalc->calculate((float) $invoice->balance_due, $category);
@@ -127,7 +140,15 @@ class ClientPaymentGatewayController extends Controller
     public function checkout(Request $request, PaymentGatewayTransaction $transaction)
     {
         abort_unless((int) $transaction->customer_id === $this->customerId($request), 403);
-        $transaction->load(['invoice', 'projectMilestone', 'serviceRenewal']);
+        $transaction->load(['invoice', 'projectMilestone', 'serviceRenewal.renewable']);
+
+        if ($transaction->serviceRenewal
+            && $transaction->status !== 'captured'
+            && $transaction->status !== 'pending'
+            && $transaction->invoice?->status !== 'paid') {
+            app(\App\Services\Operations\RenewalLifecycleService::class)
+                ->assertRenewalEligible($transaction->serviceRenewal->renewable, $transaction->serviceRenewal);
+        }
 
         return view('client.payments.checkout', compact('transaction'));
     }

@@ -65,19 +65,19 @@
                                 </div>
                             @endforeach
                             <div>
-                                <span class="text-slate-400 block">Amount</span>
-                                <strong class="text-sm text-[#0B1F3A]">{{ $svc['currency'] }} {{ number_format((float) $svc['amount'], 2) }}</strong>
+                                <span class="text-slate-400 block">Renewal Available</span>
+                                <strong class="text-[#0B1F3A]">{{ $svc['renewal_available_from']?->format('d M Y') ?? '—' }}</strong>
                             </div>
                             <div>
-                                <span class="text-slate-400 block">Days Remaining</span>
-                                @if($daysRemaining === null)
-                                    <strong class="text-slate-400">—</strong>
-                                @elseif($daysRemaining < 0)
+                                <span class="text-slate-400 block">Renewal Status</span>
+                                @if(($svc['days_until_window'] ?? 0) > 0)
+                                    <strong class="text-slate-600">Opens in {{ $svc['days_until_window'] }} day(s)</strong>
+                                @elseif($daysRemaining !== null && $daysRemaining < 0)
                                     <strong class="text-rose-600">{{ abs($daysRemaining) }} day(s) overdue</strong>
                                 @elseif($daysRemaining === 0)
                                     <strong class="text-amber-600">Due today</strong>
                                 @else
-                                    <strong class="text-emerald-700">{{ $daysRemaining }} day(s)</strong>
+                                    <strong class="text-emerald-700">{{ $svc['renewal_status_label'] ?? 'Window Open' }}</strong>
                                 @endif
                             </div>
                         </div>
@@ -93,17 +93,25 @@
                         <a href="{{ route('client.services.show', [$svc['type_slug'], $svc['id']]) }}" class="flex-1 text-center py-2 rounded-xl border border-[#E8ECF3] text-xs font-bold text-[#0B1F3A] hover:bg-slate-50">
                             View Details
                         </a>
-                        @if(!$svc['pending_manual_payment'] && $svc['open_invoice'])
+                        @if(!empty($svc['can_pay_initial_invoice']) && $svc['open_invoice'])
                             <a href="{{ route('client.pay.invoice.preview', $svc['open_invoice']) }}" class="flex-1 text-center py-2 rounded-xl bg-[#F4511E] hover:bg-[#d94315] text-white text-xs font-extrabold">
-                                Pay Now
+                                Pay Initial Invoice
                             </a>
-                        @elseif(!$svc['pending_manual_payment'] && $svc['unpaid_renewal'])
+                        @elseif(!empty($svc['can_renew_now']) && $svc['open_invoice'])
+                            <a href="{{ route('client.pay.invoice.preview', $svc['open_invoice']) }}" class="flex-1 text-center py-2 rounded-xl bg-[#F4511E] hover:bg-[#d94315] text-white text-xs font-extrabold">
+                                Renew Now
+                            </a>
+                        @elseif(!empty($svc['can_renew_now']) && $svc['unpaid_renewal'])
                             <form method="POST" action="{{ route('client.pay.renewal.initiate', $svc['unpaid_renewal']) }}" class="flex-1">
                                 @csrf
                                 <button type="submit" class="w-full py-2 rounded-xl bg-[#F4511E] hover:bg-[#d94315] text-white text-xs font-extrabold cursor-pointer">
-                                    Pay Now
+                                    Renew Now
                                 </button>
                             </form>
+                        @elseif($continuePayRow = collect($svc['payment_history'] ?? [])->firstWhere('can_pay_invoice', true))
+                            <a href="{{ route('client.pay.invoice.preview', $continuePayRow['invoice']) }}" class="flex-1 text-center py-2 rounded-xl bg-[#F4511E] hover:bg-[#d94315] text-white text-xs font-extrabold">
+                                {{ !empty($continuePayRow['has_active_pending_txn']) ? 'Continue Payment' : 'Pay Now' }}
+                            </a>
                         @endif
                     </div>
                 </div>

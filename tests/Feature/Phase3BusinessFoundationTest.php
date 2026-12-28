@@ -65,6 +65,8 @@ class Phase3BusinessFoundationTest extends TestCase
                 'joining_date' => '2026-01-15',
                 'employment_status' => 'active',
                 'responsibilities' => 'Backend APIs & Laravel architecture',
+                'portal_password' => 'StaffPass!123',
+                'portal_password_confirmation' => 'StaffPass!123',
                 'send_invite' => false,
             ])
             ->assertRedirect();

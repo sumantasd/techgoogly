@@ -67,6 +67,15 @@ class ServiceBillingService
             return null;
         }
 
+        if ($proofFile) {
+            $ext = strtolower((string) $proofFile->getClientOriginalExtension());
+            if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png', 'webp'], true) || $proofFile->getSize() > 5 * 1024 * 1024) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'manual_proof' => 'Payment proof must be a PDF, JPG, PNG, or WEBP file under 5 MB.',
+                ]);
+            }
+        }
+
         return DB::transaction(function () use ($service, $input, $actor, $proofFile, $collectionMethod, $amount) {
             $customer = Customer::findOrFail($service->customer_id);
             $category = $this->resolveServiceCategory($service);
@@ -136,10 +145,20 @@ class ServiceBillingService
                 }
 
                 $paidAmount = round((float) ($input['manual_amount_received'] ?? $computed['grand_total']), 2);
+                if ($paidAmount > (float) $computed['grand_total']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'manual_amount_received' => 'Manual payment amount cannot exceed the invoice grand total.',
+                    ]);
+                }
+                if ($paidAmount <= 0) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'manual_amount_received' => 'Manual payment amount must be greater than zero.',
+                    ]);
+                }
                 $confirmNow = !empty($input['confirm_manual_payment']);
 
                 $payment = $this->financialService->recordPayment($invoice, $actor, [
-                    'amount' => min($paidAmount, (float) $computed['grand_total']),
+                    'amount' => $paidAmount,
                     'payment_method' => $input['manual_payment_method'] ?? 'bank_transfer',
                     'transaction_reference' => $input['manual_transaction_reference'] ?? null,
                     'payment_date' => $input['manual_payment_date'] ?? now()->toDateString(),
@@ -172,7 +191,13 @@ class ServiceBillingService
     {
         $items = collect();
 
-        $domains = Domain::with(['project:id,title', 'renewals.invoice.payments.receipt', 'invoices.payments.receipt'])
+        $domains = Domain::with([
+            'project:id,title',
+            'renewals.invoice.payments.receipt',
+            'renewals.invoice.gatewayTransactions',
+            'invoices.payments.receipt',
+            'invoices.gatewayTransactions',
+        ])
             ->where('customer_id', $customerId)
             ->get();
 
@@ -195,7 +220,13 @@ class ServiceBillingService
             ]));
         }
 
-        $hostings = HostingService::with(['project:id,title', 'renewals.invoice.payments.receipt', 'invoices.payments.receipt'])
+        $hostings = HostingService::with([
+            'project:id,title',
+            'renewals.invoice.payments.receipt',
+            'renewals.invoice.gatewayTransactions',
+            'invoices.payments.receipt',
+            'invoices.gatewayTransactions',
+        ])
             ->where('customer_id', $customerId)
             ->get();
 
@@ -222,7 +253,13 @@ class ServiceBillingService
             ]));
         }
 
-        $apis = ApiIntegration::with(['project:id,title', 'renewals.invoice.payments.receipt', 'invoices.payments.receipt'])
+        $apis = ApiIntegration::with([
+            'project:id,title',
+            'renewals.invoice.payments.receipt',
+            'renewals.invoice.gatewayTransactions',
+            'invoices.payments.receipt',
+            'invoices.gatewayTransactions',
+        ])
             ->where('customer_id', $customerId)
             ->get();
 
@@ -246,7 +283,13 @@ class ServiceBillingService
             ]));
         }
 
-        $contracts = MaintenanceContract::with(['project:id,title', 'renewals.invoice.payments.receipt', 'invoices.payments.receipt'])
+        $contracts = MaintenanceContract::with([
+            'project:id,title',
+            'renewals.invoice.payments.receipt',
+            'renewals.invoice.gatewayTransactions',
+            'invoices.payments.receipt',
+            'invoices.gatewayTransactions',
+        ])
             ->where('customer_id', $customerId)
             ->get();
 
@@ -300,18 +343,138 @@ class ServiceBillingService
         $dueDate = $unpaidRenewal?->due_date ?? $openInvoice?->due_date ?? $meta['next_renewal_date'];
         $daysRemaining = $dueDate ? (int) now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false) : null;
 
-        $status = (string) ($model->status ?? 'active');
+        $eligibility = app(RenewalLifecycleService::class)->renewalEligibility($model);
+        $renewalAvailableFrom = $eligibility['renewal_available_from'];
+        $daysUntilWindow = $eligibility['days_until_window'];
+        $renewalEligible = $eligibility['is_eligible'];
+
+        $rawServiceStatus = (string) ($model->status ?? 'active');
+        $serviceStatusLabel = match ($rawServiceStatus) {
+            'pending_payment' => 'Pending Activation',
+            'suspended' => 'Suspended',
+            'expired' => 'Expired',
+            default => $eligibility['is_expired'] ? 'Expired' : 'Active',
+        };
+        $status = $rawServiceStatus;
         if ($pendingManualPayment) {
             $status = 'awaiting_verification';
-        } elseif ($unpaidRenewal && $unpaidRenewal->due_date && $unpaidRenewal->due_date->isPast()) {
+        } elseif ($unpaidRenewal && $unpaidRenewal->due_date && $unpaidRenewal->due_date->isPast() && $renewalEligible) {
             $status = 'overdue';
-        } elseif ($unpaidRenewal) {
+        } elseif ($unpaidRenewal && $renewalEligible) {
             $status = 'payment_due';
-        } elseif ($openInvoice) {
+        } elseif ($openInvoice && !$openInvoice->service_renewal_id) {
             $status = $openInvoice->isOverdue() ? 'overdue' : 'pending_payment';
-        } elseif ($daysRemaining !== null && $daysRemaining <= 30 && $daysRemaining >= 0 && $status === 'active') {
+        } elseif ($eligibility['is_expired']) {
+            $status = 'expired';
+        } elseif ($renewalEligible && $status === 'active') {
             $status = 'expiring_soon';
         }
+
+        $renewalStatusLabel = match (true) {
+            $pendingManualPayment !== null => 'Awaiting Verification',
+            $status === 'overdue' => 'Overdue',
+            $status === 'expired' => 'Expired',
+            $unpaidRenewal !== null && $renewalEligible => 'Payment Pending',
+            $renewalEligible => 'Renewal Available',
+            $latestRenewal !== null && $latestRenewal->payment_status === 'paid' && !$renewalEligible => 'Renewed — Window Closed',
+            default => 'Active — Renewal Not Yet Open',
+        };
+
+        $canPayInitialInvoice = !$pendingManualPayment && $openInvoice && !$openInvoice->service_renewal_id;
+        $canRenewNow = $renewalEligible && !$pendingManualPayment && ($unpaidRenewal !== null || $openInvoice !== null || (float) ($meta['amount'] ?? 0) > 0);
+
+        if ($canPayInitialInvoice) {
+            $renewalStatusLabel = 'Initial Payment Due';
+        }
+
+        // Build complete service payment & renewal history (supporting partial payments + gateway attempts)
+        $allInvoices = collect();
+        foreach ($model->invoices as $inv) {
+            $allInvoices->put($inv->id, ['invoice' => $inv, 'renewal' => null]);
+        }
+        foreach ($model->renewals as $ren) {
+            if ($ren->invoice) {
+                $allInvoices->put($ren->invoice->id, ['invoice' => $ren->invoice, 'renewal' => $ren]);
+            }
+        }
+
+        $paymentHistory = $allInvoices->values()->map(function (array $entry) use ($pendingManualPayment, $renewalEligible) {
+            /** @var Invoice $inv */
+            $inv = $entry['invoice'];
+            /** @var ?ServiceRenewal $ren */
+            $ren = $entry['renewal'];
+            $verifiedPayments = $inv->payments->where('status', 'verified')->values();
+            $gatewayTxns = $inv->gatewayTransactions->sortByDesc('id')->values();
+            $latestTxn = $gatewayTxns->first();
+            $hasActivePendingTxn = $gatewayTxns->contains(
+                fn ($t) => $t->status === 'pending' && $t->gateway_order_id && (!$t->expires_at || $t->expires_at->isFuture())
+            );
+            $hasPendingManual = $inv->payments->contains(fn ($p) => $p->status === 'pending' && $p->gateway_code === null);
+            $canPayInvoice = !$hasPendingManual
+                && !$pendingManualPayment
+                && !in_array($inv->status, ['draft', 'paid', 'cancelled'], true)
+                && (float) $inv->balance_due > 0
+                && ($ren === null || $renewalEligible || $hasActivePendingTxn || (float) $inv->paid_amount > 0);
+
+            return [
+                'renewal' => $ren,
+                'invoice' => $inv,
+                'verified_payments' => $verifiedPayments,
+                'gateway_transactions' => $gatewayTxns,
+                'latest_txn' => $latestTxn,
+                'has_active_pending_txn' => $hasActivePendingTxn,
+                'can_pay_invoice' => $canPayInvoice,
+                'period' => $ren
+                    ? ($ren->period_start_date?->format('d M Y') . ' – ' . $ren->period_end_date?->format('d M Y'))
+                    : 'Initial / One-Time',
+            ];
+        })->sortByDesc(fn ($row) => $row['invoice']->invoice_date?->timestamp ?? $row['invoice']->id)->values();
+
+        // Build chronological timeline from actual DB records only
+        $timeline = collect();
+        if ($model->created_at) {
+            $timeline->push(['at' => $model->created_at, 'title' => 'Service Created', 'detail' => $meta['name']]);
+        }
+        foreach ($allInvoices->values() as $entry) {
+            $inv = $entry['invoice'];
+            $ren = $entry['renewal'];
+            $timeline->push([
+                'at' => $inv->created_at ?? $inv->invoice_date,
+                'title' => $ren ? 'Renewal Invoice Generated' : 'Initial Invoice Generated',
+                'detail' => "{$inv->invoice_number} ({$inv->currency} " . number_format((float) $inv->grand_total, 2) . ')',
+            ]);
+            foreach ($inv->gatewayTransactions as $txn) {
+                $timeline->push([
+                    'at' => $txn->created_at,
+                    'title' => 'Payment Attempt (' . strtoupper((string) $txn->status) . ')',
+                    'detail' => "{$txn->transaction_uid} via {$txn->gateway_code}" . ($txn->gateway_payment_id ? " ({$txn->gateway_payment_id})" : ''),
+                ]);
+            }
+            foreach ($inv->payments->where('status', 'verified') as $pay) {
+                $timeline->push([
+                    'at' => $pay->verified_at ?? $pay->payment_date ?? $pay->created_at,
+                    'title' => $ren ? 'Successful Payment' : 'Initial Payment Verified',
+                    'detail' => "{$pay->payment_reference} — {$pay->currency} " . number_format((float) $pay->amount, 2),
+                ]);
+            }
+            if ($ren && $ren->renewed_at) {
+                $timeline->push([
+                    'at' => $ren->renewed_at,
+                    'title' => 'Service Renewed',
+                    'detail' => "{$ren->renewal_number} — New expiry: " . ($ren->next_expiry_date?->format('d M Y') ?? '—'),
+                ]);
+            }
+        }
+        if ($renewalAvailableFrom && $renewalEligible) {
+            $timeline->push([
+                'at' => $renewalAvailableFrom,
+                'title' => 'Renewal Window Opened',
+                'detail' => '60-day renewal window opened on ' . $renewalAvailableFrom->format('d M Y'),
+            ]);
+        }
+        $timeline = $timeline->filter(fn ($e) => $e['at'] !== null)
+            ->sortBy(fn ($e) => $e['at'] instanceof \Carbon\CarbonInterface ? $e['at']->timestamp : strtotime((string) $e['at']))
+            ->values();
 
         return [
             'type_slug' => match ($catKey) {
@@ -332,6 +495,14 @@ class ServiceBillingService
             'expiry_date' => $meta['expiry_date'],
             'due_date' => $dueDate,
             'days_remaining' => $daysRemaining,
+            'renewal_available_from' => $renewalAvailableFrom,
+            'days_until_window' => $daysUntilWindow,
+            'renewal_eligible' => $renewalEligible,
+            'service_status' => $rawServiceStatus,
+            'service_status_label' => $serviceStatusLabel,
+            'renewal_status_label' => $renewalStatusLabel,
+            'can_renew_now' => $canRenewNow,
+            'can_pay_initial_invoice' => $canPayInitialInvoice,
             'billing_cycle' => $meta['billing_cycle'],
             'amount' => $openInvoice ? (float) $openInvoice->balance_due : ($unpaidRenewal ? (float) $unpaidRenewal->amount : $meta['amount']),
             'currency' => $openInvoice?->currency ?? $meta['currency'],
@@ -344,6 +515,8 @@ class ServiceBillingService
             'verified_payment' => $verifiedPayment,
             'renewal_history' => $model->renewals->sortByDesc('due_date')->values(),
             'invoice_history' => $model->invoices->values(),
+            'payment_history' => $paymentHistory,
+            'timeline' => $timeline,
         ];
     }
 }

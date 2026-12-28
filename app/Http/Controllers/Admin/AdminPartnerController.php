@@ -8,11 +8,14 @@ use App\Models\ChannelPartner;
 use App\Models\EmailLog;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Email\AccountCredentialEmailService;
 use App\Services\PortalInvitationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class AdminPartnerController extends Controller
 {
@@ -49,13 +52,21 @@ class AdminPartnerController extends Controller
 
     public function store(Request $request, PortalInvitationService $invitations)
     {
-        $data = $request->validate([
+        $enableLogin = $request->boolean('enable_login') || $request->boolean('send_invite');
+        if ($enableLogin && !$request->filled('login_email') && $request->filled('email')) {
+            $request->merge(['login_email' => trim((string) $request->input('email'))]);
+        }
+
+        $rules = [
             'company_name' => ['required', 'string', 'max:255'],
             'contact_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:channel_partners,email'],
             'phone' => ['nullable', 'string', 'max:30'],
             'pan_gstin' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string', 'max:1000'],
+            'address_line_1' => ['nullable', 'string', 'max:255'],
+            'address_line_2' => ['nullable', 'string', 'max:255'],
+            'pin_code' => ['nullable', 'string', 'max:20'],
             'city' => ['nullable', 'string', 'max:100'],
             'state' => ['nullable', 'string', 'max:100'],
             'country' => ['nullable', 'string', 'max:100'],
@@ -65,34 +76,72 @@ class AdminPartnerController extends Controller
             'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'commission_notes' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'enable_login' => ['nullable', 'boolean'],
             'send_invite' => ['nullable', 'boolean'],
+        ];
+
+        $hasPassword = $request->filled('portal_password');
+        if ($enableLogin && ($request->boolean('enable_login') || $hasPassword)) {
+            $rules['login_email'] = ['required', 'email', 'max:255', 'unique:users,email'];
+            $rules['portal_password'] = ['required', 'string', 'confirmed', Password::min(8)->mixedCase()->numbers()];
+        }
+
+        $data = $request->validate($rules, [
+            'login_email.unique' => 'A portal user with this login email already exists.',
         ]);
 
-        $partnerCode = ChannelPartner::generateCode();
-        $partner = ChannelPartner::create([
-            'partner_code' => $partnerCode,
-            'referral_code' => ChannelPartner::generateReferralCode($partnerCode),
-            'company_name' => $data['company_name'],
-            'contact_name' => $data['contact_name'],
-            'email' => $data['email'],
-            'phone' => $data['phone'] ?? null,
-            'pan_gstin' => $data['pan_gstin'] ?? null,
-            'address' => $data['address'] ?? null,
-            'city' => $data['city'] ?? null,
-            'state' => $data['state'] ?? null,
-            'country' => $data['country'] ?? null,
-            'website_url' => $data['website_url'] ?? null,
-            'can_request_customer_login' => $request->boolean('can_request_customer_login'),
-            'commission_type' => $data['commission_type'] ?? 'none',
-            'commission_rate' => $data['commission_rate'] ?? 0,
-            'commission_notes' => $data['commission_notes'] ?? null,
-            'notes' => $data['notes'] ?? null,
-            'status' => 'active',
-            'verification_status' => 'verified',
-            'verified_by' => $request->user()->id,
-            'verified_at' => now(),
-            'created_by' => $request->user()->id,
-        ]);
+        $composedAddress = $data['address'] ?? collect([
+            $data['address_line_1'] ?? null,
+            $data['address_line_2'] ?? null,
+            !empty($data['pin_code']) ? 'PIN: ' . $data['pin_code'] : null,
+        ])->filter()->implode(', ');
+
+        [$partner, $createdUser] = DB::transaction(function () use ($data, $request, $composedAddress, $hasPassword) {
+            $user = null;
+            if ($request->boolean('enable_login') && $hasPassword) {
+                $partnerRole = Role::where('slug', 'partner')->firstOrFail();
+                $user = User::create([
+                    'name' => $data['contact_name'],
+                    'email' => $data['login_email'],
+                    'phone' => $data['phone'] ?? null,
+                    'role' => $partnerRole->name,
+                    'status' => 'active',
+                    'is_active' => true,
+                    'email_verified_at' => now(),
+                    'password' => Hash::make($data['portal_password']),
+                ]);
+                $user->roles()->sync([$partnerRole->id]);
+            }
+
+            $partnerCode = ChannelPartner::generateCode();
+            $partner = ChannelPartner::create([
+                'user_id' => $user?->id,
+                'partner_code' => $partnerCode,
+                'referral_code' => ChannelPartner::generateReferralCode($partnerCode),
+                'company_name' => $data['company_name'],
+                'contact_name' => $data['contact_name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
+                'pan_gstin' => $data['pan_gstin'] ?? null,
+                'address' => $composedAddress ?: null,
+                'city' => $data['city'] ?? null,
+                'state' => $data['state'] ?? null,
+                'country' => $data['country'] ?? null,
+                'website_url' => $data['website_url'] ?? null,
+                'can_request_customer_login' => $request->boolean('can_request_customer_login'),
+                'commission_type' => $data['commission_type'] ?? 'none',
+                'commission_rate' => $data['commission_rate'] ?? 0,
+                'commission_notes' => $data['commission_notes'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'status' => 'active',
+                'verification_status' => 'verified',
+                'verified_by' => $request->user()->id,
+                'verified_at' => now(),
+                'created_by' => $request->user()->id,
+            ]);
+
+            return [$partner, $user];
+        });
 
         ActivityLog::record('partner_created', 'partners', "Created channel partner {$partner->partner_code} ({$partner->company_name})", $partner);
 
@@ -108,6 +157,18 @@ class AdminPartnerController extends Controller
                 'partner-created:' . $partner->id,
                 $partner
             );
+        }
+
+        if ($createdUser && $hasPassword) {
+            app(AccountCredentialEmailService::class)->queueCredentialEmail(
+                $createdUser,
+                'Channel Partner',
+                $data['portal_password'],
+                $partner
+            );
+
+            return redirect()->route('admin.partners.show', $partner)
+                ->with('success', "Channel Partner {$partner->partner_code} created with active portal login. Credentials email queued.");
         }
 
         if ($request->boolean('send_invite')) {

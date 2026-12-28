@@ -12,6 +12,7 @@ use App\Models\ServiceRenewal;
 use App\Models\User;
 use App\Services\Finance\FinancialCalculationService;
 use App\Services\Operations\RenewalBillingService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -46,12 +47,25 @@ class CentralPaymentService
 
     public function initiateInvoicePayment(Invoice $invoice, User $actor, ?string $idempotencyKey = null): PaymentGatewayTransaction
     {
-        $invoice->loadMissing(['customer', 'serviceRenewal']);
+        $invoice->loadMissing(['customer', 'serviceRenewal.renewable']);
 
         if (in_array($invoice->status, ['draft', 'paid', 'cancelled'], true) || (float) $invoice->balance_due <= 0) {
             throw ValidationException::withMessages([
                 'invoice' => 'This invoice is not eligible for online payment.',
             ]);
+        }
+
+        if ($invoice->serviceRenewal) {
+            $hasActivePending = PaymentGatewayTransaction::where('invoice_id', $invoice->id)
+                ->where('status', 'pending')
+                ->whereNotNull('gateway_order_id')
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->exists();
+
+            if (!$hasActivePending && (float) $invoice->paid_amount <= 0) {
+                app(\App\Services\Operations\RenewalLifecycleService::class)
+                    ->assertRenewalEligible($invoice->serviceRenewal->renewable, $invoice->serviceRenewal);
+            }
         }
 
         $category = $this->resolveInvoiceCategory($invoice);
@@ -83,6 +97,10 @@ class CentralPaymentService
 
     public function initiateRenewalPayment(ServiceRenewal $renewal, User $actor, ?string $idempotencyKey = null): PaymentGatewayTransaction
     {
+        $renewal->loadMissing('renewable');
+        app(\App\Services\Operations\RenewalLifecycleService::class)
+            ->assertRenewalEligible($renewal->renewable, $renewal);
+
         if ($renewal->payment_status === 'paid' || $renewal->status === 'renewed') {
             throw ValidationException::withMessages([
                 'renewal' => 'This service renewal has already been paid.',
@@ -115,9 +133,138 @@ class CentralPaymentService
             return $existing;
         }
 
+        if ($invoice) {
+            return Cache::lock("payment_order_init_inv_{$invoice->id}", 15)->block(5, function () use (
+                $customerId,
+                $baseAmount,
+                $currency,
+                $category,
+                $actor,
+                $invoice,
+                $milestone,
+                $renewal,
+                $description,
+                $key
+            ) {
+                $freshInvoice = Invoice::findOrFail($invoice->id);
+                $verifiedSum = (float) Payment::where('invoice_id', $freshInvoice->id)
+                    ->where('status', 'verified')
+                    ->sum('amount');
+
+                if (in_array($freshInvoice->status, ['draft', 'paid', 'cancelled'], true)
+                    || (float) $freshInvoice->balance_due <= 0
+                    || $verifiedSum >= (float) $freshInvoice->grand_total) {
+                    throw ValidationException::withMessages([
+                        'invoice' => 'This invoice has already been paid or is not eligible for payment.',
+                    ]);
+                }
+
+                $existingByKey = PaymentGatewayTransaction::where('idempotency_key', $key)->first();
+                if ($existingByKey) {
+                    return $existingByKey;
+                }
+
+                ['config' => $config, 'adapter' => $adapter] = $this->gatewayManager->resolveActive();
+                $breakdown = $this->feeCalculator->calculate((float) $freshInvoice->balance_due, $category);
+                $normCurrency = strtoupper($currency ?: 'INR');
+
+                // Expire any past-due pending transactions for this invoice
+                PaymentGatewayTransaction::where('invoice_id', $freshInvoice->id)
+                    ->where('status', 'pending')
+                    ->whereNotNull('expires_at')
+                    ->where('expires_at', '<=', now())
+                    ->update([
+                        'status' => 'abandoned',
+                        'failure_reason' => 'Order expired before payment completion.',
+                    ]);
+
+                // Enforce at most ONE active pending transaction per invoice
+                $activePendings = PaymentGatewayTransaction::where('invoice_id', $freshInvoice->id)
+                    ->where('status', 'pending')
+                    ->whereNotNull('gateway_order_id')
+                    ->orderByDesc('id')
+                    ->get();
+
+                $reusable = $activePendings->first(function (PaymentGatewayTransaction $t) use ($config, $breakdown, $normCurrency) {
+                    return $t->gateway_code === $config->gateway_code
+                        && $t->mode === $config->mode
+                        && (float) $t->base_amount === (float) $breakdown['base_amount']
+                        && (float) $t->total_amount === (float) $breakdown['total_payable_amount']
+                        && strtoupper((string) $t->currency) === $normCurrency;
+                });
+
+                if ($reusable) {
+                    // Supersede any older duplicate pending rows so only one remains active
+                    PaymentGatewayTransaction::where('invoice_id', $freshInvoice->id)
+                        ->where('status', 'pending')
+                        ->where('id', '!=', $reusable->id)
+                        ->update([
+                            'status' => 'abandoned',
+                            'failure_reason' => "Superseded duplicate pending order; consolidated to {$reusable->transaction_uid}.",
+                        ]);
+
+                    return $reusable;
+                }
+
+                if ($activePendings->isNotEmpty()) {
+                    PaymentGatewayTransaction::where('invoice_id', $freshInvoice->id)
+                        ->where('status', 'pending')
+                        ->update([
+                            'status' => 'abandoned',
+                            'failure_reason' => 'Superseded by updated payable amount or gateway configuration.',
+                        ]);
+                }
+
+                return $this->issueGatewayOrderRecord(
+                    $config,
+                    $adapter,
+                    $breakdown,
+                    $customerId,
+                    $normCurrency,
+                    $category,
+                    $actor,
+                    $freshInvoice,
+                    $milestone,
+                    $renewal,
+                    $description,
+                    $key
+                );
+            });
+        }
+
         ['config' => $config, 'adapter' => $adapter] = $this->gatewayManager->resolveActive();
         $breakdown = $this->feeCalculator->calculate($baseAmount, $category);
 
+        return $this->issueGatewayOrderRecord(
+            $config,
+            $adapter,
+            $breakdown,
+            $customerId,
+            strtoupper($currency ?: 'INR'),
+            $category,
+            $actor,
+            $invoice,
+            $milestone,
+            $renewal,
+            $description,
+            $key
+        );
+    }
+
+    private function issueGatewayOrderRecord(
+        \App\Models\PaymentGatewayConfig $config,
+        \App\Services\Payments\Contracts\PaymentGatewayAdapterInterface $adapter,
+        array $breakdown,
+        int $customerId,
+        string $currency,
+        string $category,
+        User $actor,
+        ?Invoice $invoice,
+        ?ProjectMilestone $milestone,
+        ?ServiceRenewal $renewal,
+        string $description,
+        string $key
+    ): PaymentGatewayTransaction {
         $txn = PaymentGatewayTransaction::create([
             'transaction_uid' => PaymentGatewayTransaction::generateUid(),
             'customer_id' => $customerId,
@@ -177,15 +324,21 @@ class CentralPaymentService
      */
     public function verifyAndSettleCallback(PaymentGatewayTransaction $txn, array $payload, User $actor): PaymentGatewayTransaction
     {
+        if ($txn->status === 'captured' && $txn->payment_id) {
+            return $txn->fresh(['payment.receipt', 'invoice']);
+        }
+
         $config = \App\Models\PaymentGatewayConfig::where('gateway_code', $txn->gateway_code)->firstOrFail();
         $adapter = $this->gatewayManager->adapterFor($txn->gateway_code);
 
         if (!$adapter->verifyCallbackSignature($config, $txn, $payload)) {
-            $txn->update([
-                'status' => 'failed',
-                'failure_reason' => 'Server-side signature verification failed.',
-                'callback_payload' => $payload,
-            ]);
+            if ($txn->status !== 'captured') {
+                $txn->update([
+                    'status' => 'failed',
+                    'failure_reason' => 'Server-side signature verification failed.',
+                    'callback_payload' => $payload,
+                ]);
+            }
             ActivityLog::record('payment_signature_failed', 'security', "Invalid payment signature for {$txn->transaction_uid}", $txn);
             throw ValidationException::withMessages([
                 'signature' => 'Payment signature verification failed. Payment was not settled.',
@@ -194,7 +347,100 @@ class CentralPaymentService
 
         $gatewayPaymentId = (string) ($payload['razorpay_payment_id'] ?? $payload['transactionId'] ?? $payload['gateway_payment_id'] ?? '');
 
+        if ($gatewayPaymentId !== '' && method_exists($adapter, 'fetchPayment')) {
+            $gatewayPayment = $adapter->fetchPayment($config, $gatewayPaymentId);
+            if ($gatewayPayment === null) {
+                throw ValidationException::withMessages([
+                    'gateway' => 'Unable to verify payment status with gateway. Please retry reconciliation.',
+                ]);
+            }
+
+            $expectedPaise = (int) round(((float) $txn->total_amount) * 100);
+            $expectedCurrency = strtoupper($txn->currency ?: 'INR');
+
+            if (($gatewayPayment['order_id'] ?? null) && $txn->gateway_order_id && !hash_equals($txn->gateway_order_id, (string) $gatewayPayment['order_id'])) {
+                throw ValidationException::withMessages([
+                    'order' => 'Gateway payment order mismatch. Payment was not settled.',
+                ]);
+            }
+
+            if ((int) ($gatewayPayment['amount_paise'] ?? 0) !== $expectedPaise || strtoupper((string) ($gatewayPayment['currency'] ?? '')) !== $expectedCurrency) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Gateway payment amount or currency mismatch. Payment was not settled.',
+                ]);
+            }
+
+            if (($gatewayPayment['status'] ?? '') !== 'captured') {
+                $reason = $gatewayPayment['error_description'] ?: ('Gateway payment status is ' . ($gatewayPayment['status'] ?: 'unknown') . ' (not captured).');
+                if (($gatewayPayment['status'] ?? '') === 'failed' && $txn->status !== 'captured') {
+                    $txn->update([
+                        'status' => 'failed',
+                        'gateway_payment_id' => $gatewayPaymentId,
+                        'failure_reason' => $reason,
+                        'callback_payload' => $payload,
+                    ]);
+                }
+                throw ValidationException::withMessages(['status' => $reason]);
+            }
+        }
+
         return $this->settleTransaction($txn, $gatewayPaymentId, $payload, $actor, viaWebhook: false);
+    }
+
+    /**
+     * Reconcile a pending/failed transaction against the gateway API idempotently.
+     */
+    public function reconcileTransaction(PaymentGatewayTransaction $txn, User $actor): PaymentGatewayTransaction
+    {
+        if ($txn->status === 'captured' && $txn->payment_id) {
+            return $txn->fresh(['payment.receipt', 'invoice']);
+        }
+
+        $invoice = $txn->invoice_id ? Invoice::find($txn->invoice_id) : null;
+        if ($invoice && $invoice->status === 'paid' && (float) $invoice->balance_due <= 0) {
+            $txn->update([
+                'status' => 'abandoned',
+                'failure_reason' => "Superseded by already paid invoice {$invoice->invoice_number}.",
+            ]);
+            return $txn->fresh(['payment.receipt', 'invoice']);
+        }
+
+        $config = \App\Models\PaymentGatewayConfig::where('gateway_code', $txn->gateway_code)->firstOrFail();
+        $adapter = $this->gatewayManager->adapterFor($txn->gateway_code);
+        $expectedPaise = (int) round(((float) $txn->total_amount) * 100);
+        $expectedCurrency = strtoupper($txn->currency ?: 'INR');
+
+        $candidates = [];
+        if ($txn->gateway_payment_id && method_exists($adapter, 'fetchPayment')) {
+            $single = $adapter->fetchPayment($config, $txn->gateway_payment_id);
+            if ($single) {
+                $candidates[] = $single;
+            }
+        }
+        if (empty($candidates) && $txn->gateway_order_id && method_exists($adapter, 'fetchOrderPayments')) {
+            $candidates = $adapter->fetchOrderPayments($config, $txn->gateway_order_id);
+        }
+
+        foreach ($candidates as $gp) {
+            if (($gp['status'] ?? '') === 'captured'
+                && (int) ($gp['amount_paise'] ?? 0) === $expectedPaise
+                && strtoupper((string) ($gp['currency'] ?? '')) === $expectedCurrency
+                && (!$txn->gateway_order_id || !($gp['order_id'] ?? null) || hash_equals($txn->gateway_order_id, (string) $gp['order_id']))
+            ) {
+                return $this->settleTransaction($txn, (string) $gp['id'], $gp['raw'] ?? $gp, $actor, viaWebhook: false);
+            }
+        }
+
+        $failedCandidate = collect($candidates)->firstWhere('status', 'failed');
+        if ($failedCandidate && $txn->status !== 'captured') {
+            $txn->update([
+                'status' => 'failed',
+                'gateway_payment_id' => $failedCandidate['id'] ?: $txn->gateway_payment_id,
+                'failure_reason' => $failedCandidate['error_description'] ?: 'Gateway reported payment failed during reconciliation.',
+            ]);
+        }
+
+        return $txn->fresh(['payment.receipt', 'invoice']);
     }
 
     /**
@@ -320,6 +566,17 @@ class CentralPaymentService
                 $viaWebhook ? 'webhook_payload' : 'callback_payload' => $payload,
             ]);
 
+            $invoice->refresh();
+            if ((float) $invoice->balance_due <= 0) {
+                PaymentGatewayTransaction::where('invoice_id', $invoice->id)
+                    ->where('id', '!=', $lockedTxn->id)
+                    ->where('status', 'pending')
+                    ->update([
+                        'status' => 'abandoned',
+                        'failure_reason' => "Superseded by completed payment {$lockedTxn->transaction_uid}.",
+                    ]);
+            }
+
             ActivityLog::record(
                 'payment_gateway_settled',
                 'finance',
@@ -343,6 +600,26 @@ class CentralPaymentService
             'status' => $status,
             'failure_reason' => $reason ?: ($status === 'abandoned' ? 'Customer cancelled or abandoned checkout.' : 'Payment failed.'),
         ]);
+
+        if ($status === 'failed') {
+            $txn->loadMissing(['customer', 'invoice']);
+            if ($txn->customer?->email) {
+                app(\App\Services\Email\TransactionalEmailService::class)->queueEventEmail(
+                    'payment_failed',
+                    $txn->customer->email,
+                    $txn->customer->contact_name ?: ($txn->customer->company_name ?? 'Customer'),
+                    [
+                        'invoice_number' => $txn->invoice?->invoice_number ?? $txn->transaction_uid,
+                        'reason' => $txn->failure_reason,
+                        'cta_text' => 'Retry Payment',
+                        'cta_url' => $txn->invoice ? route('client.invoices.show', $txn->invoice) : route('client.dashboard'),
+                    ],
+                    'payment-failed:' . $txn->id,
+                    $txn
+                );
+            }
+        }
+
         return $txn->fresh();
     }
 
@@ -412,6 +689,16 @@ class CentralPaymentService
                 "Initiated refund {$refund->refund_reference} ({$refund->currency} {$refund->amount}) [{$refund->status}]",
                 $refund
             );
+
+            if ($refund->status !== 'failed' && $lockedPayment->invoice) {
+                app(\App\Services\Partner\PartnerCommissionService::class)->adjustForRefundOrCancellation(
+                    $lockedPayment->invoice,
+                    null,
+                    $refundAmount,
+                    "Payment refund {$refund->refund_reference}: {$reason}",
+                    $actor
+                );
+            }
 
             return $refund->fresh();
         });

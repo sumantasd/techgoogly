@@ -32,6 +32,9 @@ class ReceiptPolicy
         if ($user->isCustomer() && $user->customer !== null) {
             return (int) $receipt->customer_id === (int) $user->customer->id;
         }
+        if ($user->isPartner() && $user->channelPartner !== null) {
+            return $user->channelPartner->activeCustomers()->where('customers.id', $receipt->customer_id)->exists();
+        }
         return false;
     }
 }

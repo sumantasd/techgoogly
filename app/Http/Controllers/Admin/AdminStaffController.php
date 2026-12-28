@@ -7,12 +7,14 @@ use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\StaffProfile;
 use App\Models\User;
+use App\Services\Email\AccountCredentialEmailService;
 use App\Services\PortalInvitationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class AdminStaffController extends Controller
 {
@@ -57,9 +59,15 @@ class AdminStaffController extends Controller
 
     public function store(Request $request, PortalInvitationService $invitations)
     {
-        $data = $request->validate([
+        $enableLogin = $request->boolean('enable_login', true);
+        if (!$request->filled('login_email') && $request->filled('email')) {
+            $request->merge(['login_email' => trim((string) $request->input('email'))]);
+        }
+
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'login_email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
             'role_slug' => ['required', Rule::exists('roles', 'slug')->whereNotIn('slug', ['partner', 'customer'])],
             'department' => ['nullable', 'string', 'max:120'],
@@ -71,23 +79,40 @@ class AdminStaffController extends Controller
             'reporting_to_user_id' => ['nullable', Rule::exists('users', 'id')],
             'responsibilities' => ['nullable', 'string', 'max:3000'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'enable_login' => ['nullable', 'boolean'],
             'send_invite' => ['nullable', 'boolean'],
+        ];
+
+        $hasPassword = $request->filled('portal_password');
+        if ($enableLogin || $hasPassword) {
+            $rules['portal_password'] = ['required', 'string', 'confirmed', Password::min(8)->mixedCase()->numbers()];
+        }
+
+        $data = $request->validate($rules, [
+            'login_email.unique' => 'A portal user with this login email already exists.',
         ]);
 
         $role = Role::where('slug', $data['role_slug'])->firstOrFail();
-        $sendInvite = $request->boolean('send_invite', true);
+        $staffBaseRole = Role::where('slug', 'staff')->first();
+        $sendInvite = !$hasPassword && $request->boolean('send_invite');
 
-        [$user, $staff] = DB::transaction(function () use ($data, $role, $sendInvite) {
+        [$user, $staff] = DB::transaction(function () use ($data, $role, $staffBaseRole, $sendInvite, $hasPassword) {
             $user = User::create([
                 'name' => $data['name'],
-                'email' => $data['email'],
+                'email' => $data['login_email'],
                 'phone' => $data['phone'] ?? null,
                 'role' => $role->name,
-                'status' => $sendInvite ? 'invited' : 'active',
+                'status' => $hasPassword ? 'active' : ($sendInvite ? 'invited' : 'active'),
                 'is_active' => in_array($data['employment_status'], ['active', 'probation', 'on_leave'], true),
-                'password' => Hash::make(Str::random(32)),
+                'email_verified_at' => $hasPassword ? now() : null,
+                'password' => Hash::make($hasPassword ? $data['portal_password'] : Str::random(32)),
             ]);
-            $user->roles()->sync([$role->id]);
+
+            $roleIds = [$role->id];
+            if ($staffBaseRole && !in_array($role->slug, ['admin', 'super_admin', 'staff'], true)) {
+                $roleIds[] = $staffBaseRole->id;
+            }
+            $user->roles()->sync(array_values(array_unique($roleIds)));
 
             $staff = StaffProfile::create([
                 'user_id' => $user->id,
@@ -108,6 +133,18 @@ class AdminStaffController extends Controller
         });
 
         ActivityLog::record('staff_created', 'staff', "Created staff profile {$staff->employee_code} ({$user->name})", $staff, ['role' => $role->slug]);
+
+        if ($hasPassword) {
+            app(AccountCredentialEmailService::class)->queueCredentialEmail(
+                $user,
+                'Staff',
+                $data['portal_password'],
+                $staff
+            );
+
+            return redirect()->route('admin.staff.show', $staff)
+                ->with('success', "Staff member {$staff->employee_code} created. Credentials email queued.");
+        }
 
         if ($sendInvite) {
             $invitations->createAndSend($user, 'account_setup');

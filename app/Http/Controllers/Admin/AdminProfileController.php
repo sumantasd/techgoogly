@@ -19,7 +19,7 @@ class AdminProfileController extends Controller
     {
         $user = Auth::user();
         $activityLogs = ActivityLog::where('user_id', $user->id)->latest()->take(10)->get();
-        $allUsers = User::latest()->get();
+        $allUsers = $user->isAdmin() ? User::latest()->get() : collect();
 
         return view('admin.profile', compact('user', 'activityLogs', 'allUsers'));
     }

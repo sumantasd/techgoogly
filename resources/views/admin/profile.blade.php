@@ -78,6 +78,7 @@
 
     </div>
 
+    @if(auth()->user()->isAdmin())
     <!-- Active Administrator Users Table -->
     <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-4">
         <h2 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center justify-between">
@@ -108,5 +109,6 @@
             </table>
         </div>
     </div>
+    @endif
 
 @endsection

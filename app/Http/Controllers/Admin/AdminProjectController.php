@@ -134,6 +134,9 @@ class AdminProjectController extends Controller
         $data = $request->validate([
             'customer_id' => ['required', Rule::exists('customers', 'id')],
             'partner_id' => ['nullable', Rule::exists('channel_partners', 'id')],
+            'commission_type' => ['nullable', Rule::in(['percentage', 'fixed'])],
+            'commission_rate' => ['nullable', 'numeric', 'min:0'],
+            'commission_calculation_basis' => ['nullable', Rule::in(['invoice_total', 'collected_amount'])],
             'service_id' => ['nullable', Rule::exists('services', 'id')],
             'project_manager_id' => ['nullable', Rule::exists('users', 'id')],
             'title' => ['required', 'string', 'max:255'],
@@ -163,6 +166,9 @@ class AdminProjectController extends Controller
                 'project_code' => Project::generateCode(),
                 'customer_id' => $data['customer_id'],
                 'partner_id' => $data['partner_id'] ?? null,
+                'commission_type' => $data['commission_type'] ?? null,
+                'commission_rate' => $data['commission_rate'] ?? null,
+                'commission_calculation_basis' => $data['commission_calculation_basis'] ?? null,
                 'service_id' => $data['service_id'] ?? null,
                 'project_manager_id' => $data['project_manager_id'] ?? $request->user()->id,
                 'title' => $data['title'],
@@ -200,6 +206,56 @@ class AdminProjectController extends Controller
         });
 
         ActivityLog::record('project_created', 'projects', "Created project {$project->project_code} ({$project->title})", $project);
+
+        $emailSvc = app(\App\Services\Email\TransactionalEmailService::class);
+        $project->loadMissing(['customer', 'partner', 'projectManager']);
+
+        if ($project->partner?->email) {
+            $emailSvc->queueEventEmail(
+                'partner_project_assigned',
+                $project->partner->email,
+                $project->partner->contact_name ?: $project->partner->company_name,
+                [
+                    'project_title' => $project->title,
+                    'project_code' => $project->project_code,
+                    'cta_text' => 'View Project',
+                    'cta_url' => route('partner.projects.show', $project),
+                ],
+                'partner-project-assigned:' . $project->id . ':' . $project->partner_id,
+                $project
+            );
+        }
+
+        if ($project->projectManager?->email) {
+            $emailSvc->queueEventEmail(
+                'project_assigned',
+                $project->projectManager->email,
+                $project->projectManager->name,
+                [
+                    'project_title' => $project->title,
+                    'project_code' => $project->project_code,
+                    'cta_text' => 'Open Project',
+                    'cta_url' => route('admin.projects.show', $project),
+                ],
+                'project-assigned:' . $project->id . ':' . $project->project_manager_id,
+                $project
+            );
+        }
+
+        if ($project->status === 'in_progress' && $project->customer?->email) {
+            $emailSvc->queueEventEmail(
+                'project_started',
+                $project->customer->email,
+                $project->customer->contact_name ?: ($project->customer->company_name ?? 'Customer'),
+                [
+                    'project_title' => $project->title,
+                    'cta_text' => 'Track Project',
+                    'cta_url' => route('client.projects.show', $project),
+                ],
+                'project-started:' . $project->id,
+                $project
+            );
+        }
 
         return redirect()->route('admin.projects.show', $project)->with('success', "Project {$project->project_code} created.");
     }
@@ -256,6 +312,9 @@ class AdminProjectController extends Controller
         $data = $request->validate([
             'customer_id' => ['required', Rule::exists('customers', 'id')],
             'partner_id' => ['nullable', Rule::exists('channel_partners', 'id')],
+            'commission_type' => ['nullable', Rule::in(['percentage', 'fixed'])],
+            'commission_rate' => ['nullable', 'numeric', 'min:0'],
+            'commission_calculation_basis' => ['nullable', Rule::in(['invoice_total', 'collected_amount'])],
             'service_id' => ['nullable', Rule::exists('services', 'id')],
             'project_manager_id' => ['nullable', Rule::exists('users', 'id')],
             'title' => ['required', 'string', 'max:255'],
@@ -288,6 +347,11 @@ class AdminProjectController extends Controller
             $data['completed_at'] = null;
         }
 
+        $prevStatus = $project->status;
+        $prevProgress = (int) $project->progress_percent;
+        $prevPartnerId = $project->partner_id;
+        $prevManagerId = $project->project_manager_id;
+
         DB::transaction(function () use ($project, $data, $request, $milestoneService) {
             $project->update($data);
 
@@ -299,6 +363,73 @@ class AdminProjectController extends Controller
         });
 
         ActivityLog::record('project_updated', 'projects', "Updated project {$project->project_code}", $project);
+
+        $project->refresh()->loadMissing(['customer', 'partner', 'projectManager']);
+        $emailSvc = app(\App\Services\Email\TransactionalEmailService::class);
+
+        if ($project->partner_id && (int) $project->partner_id !== (int) $prevPartnerId && $project->partner?->email) {
+            $emailSvc->queueEventEmail(
+                'partner_project_assigned',
+                $project->partner->email,
+                $project->partner->contact_name ?: $project->partner->company_name,
+                [
+                    'project_title' => $project->title,
+                    'cta_text' => 'View Project',
+                    'cta_url' => route('partner.projects.show', $project),
+                ],
+                'partner-project-assigned:' . $project->id . ':' . $project->partner_id,
+                $project
+            );
+        }
+
+        if ($project->project_manager_id && (int) $project->project_manager_id !== (int) $prevManagerId && $project->projectManager?->email) {
+            $emailSvc->queueEventEmail(
+                'project_assigned',
+                $project->projectManager->email,
+                $project->projectManager->name,
+                [
+                    'project_title' => $project->title,
+                    'cta_text' => 'Open Project',
+                    'cta_url' => route('admin.projects.show', $project),
+                ],
+                'project-assigned:' . $project->id . ':' . $project->project_manager_id,
+                $project
+            );
+        }
+
+        if ($project->customer?->email) {
+            $custName = $project->customer->contact_name ?: ($project->customer->company_name ?? 'Customer');
+            if ($project->status === 'in_progress' && $prevStatus !== 'in_progress') {
+                $emailSvc->queueEventEmail('project_started', $project->customer->email, $custName, [
+                    'project_title' => $project->title,
+                    'cta_text' => 'Track Project',
+                    'cta_url' => route('client.projects.show', $project),
+                ], 'project-started:' . $project->id, $project);
+            } elseif ($project->status === 'completed' && $prevStatus !== 'completed') {
+                $emailSvc->queueEventEmail('project_completed', $project->customer->email, $custName, [
+                    'project_title' => $project->title,
+                    'cta_text' => 'View Project',
+                    'cta_url' => route('client.projects.show', $project),
+                ], 'project-completed:' . $project->id, $project);
+            } elseif ((int) $project->progress_percent > $prevProgress) {
+                $emailSvc->queueEventEmail('project_progress_update', $project->customer->email, $custName, [
+                    'project_title' => $project->title,
+                    'progress_percent' => (string) $project->progress_percent,
+                    'cta_text' => 'Track Progress',
+                    'cta_url' => route('client.projects.show', $project),
+                ], 'project-progress:' . $project->id . ':' . $project->progress_percent, $project);
+            }
+        }
+
+        if ($project->status === 'cancelled' && $prevStatus !== 'cancelled') {
+            app(\App\Services\Partner\PartnerCommissionService::class)->adjustForRefundOrCancellation(
+                null,
+                $project,
+                0,
+                "Project {$project->project_code} cancelled",
+                $request->user()
+            );
+        }
 
         return redirect()->route('admin.projects.show', $project)->with('success', 'Project details updated.');
     }

@@ -23,6 +23,9 @@ class CustomerKycPolicy
         if ($user->isCustomer() && $user->customer !== null) {
             return (int) $kyc->customer_id === (int) $user->customer->id;
         }
+        if ($user->isPartner() && $user->channelPartner !== null) {
+            return (int) $kyc->partner_id === (int) $user->channelPartner->id;
+        }
         return false;
     }
 

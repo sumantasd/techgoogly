@@ -31,6 +31,7 @@ class CustomerKycProfile extends Model
 
     protected $fillable = [
         'customer_id',
+        'partner_id',
         'kyc_type',
         'status',
         'assigned_reviewer_id',
@@ -94,6 +95,11 @@ class CustomerKycProfile extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(ChannelPartner::class, 'partner_id');
     }
 
     public function assignedReviewer(): BelongsTo

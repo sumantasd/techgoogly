@@ -43,6 +43,7 @@ class SupportTicket extends Model
     protected $fillable = [
         'ticket_number',
         'customer_id',
+        'partner_id',
         'created_by_user_id',
         'assigned_to_user_id',
         'project_id',
@@ -80,6 +81,11 @@ class SupportTicket extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(ChannelPartner::class, 'partner_id');
     }
 
     public function creator(): BelongsTo

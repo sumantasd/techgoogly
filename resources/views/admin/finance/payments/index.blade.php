@@ -56,8 +56,17 @@
                             <td class="px-4 py-3 font-mono font-bold text-[#0B1F3A]">{{ $pay->payment_reference }}</td>
                             <td class="px-4 py-3">{{ $pay->customer->company_name ?? $pay->customer->contact_name ?? '—' }}</td>
                             <td class="px-4 py-3">
-                                <div class="font-mono font-bold">{{ $pay->invoice->invoice_number ?? '—' }}</div>
-                                <div class="text-[11px] text-slate-400">{{ $pay->invoice?->title ?? '' }}</div>
+                                @if($pay->invoice)
+                                    <a href="{{ route('admin.invoices.show', $pay->invoice) }}" class="font-mono font-bold text-[#0B1F3A] hover:text-[#F4511E]">{{ $pay->invoice->invoice_number }}</a>
+                                    <div class="text-[11px] text-slate-400">{{ $pay->invoice->title }}</div>
+                                    <div class="text-[10px] text-slate-500 mt-0.5">
+                                        Total: ₹{{ number_format((float) $pay->invoice->grand_total, 2) }}
+                                        &bull; Paid: ₹{{ number_format((float) $pay->invoice->paid_amount, 2) }}
+                                        &bull; Bal: <strong class="text-[#F4511E]">₹{{ number_format((float) $pay->invoice->balance_due, 2) }}</strong>
+                                    </div>
+                                @else
+                                    —
+                                @endif
                             </td>
                             <td class="px-4 py-3 font-bold">{{ $pay->currency }} {{ number_format((float) $pay->amount, 2) }}</td>
                             <td class="px-4 py-3">
@@ -76,7 +85,7 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                                @if($pay->status === 'pending' && auth()->user()?->can('verify', $pay))
+                                @if($pay->gateway_code === null && $pay->status === 'pending' && auth()->user()?->can('verify', $pay))
                                     <form method="POST" action="{{ route('admin.payments.verify', $pay) }}" class="inline">
                                         @csrf
                                         <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Approve</button>

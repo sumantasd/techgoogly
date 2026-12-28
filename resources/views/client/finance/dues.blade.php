@@ -18,7 +18,7 @@
         <x-client.stat-card label="Upcoming Amount" :value="$curr . ' ' . number_format($upcomingTotal, 2)" tone="navy" />
     </div>
 
-    @if($invoices->isEmpty() && $unpaidMilestones->isEmpty() && $dueRenewals->isEmpty())
+    @if($invoices->isEmpty() && $unpaidMilestones->isEmpty() && $dueRenewals->isEmpty() && ($scheduledRenewals ?? collect())->isEmpty())
         <x-client.empty-state title="No outstanding dues" message="You are completely caught up! All invoices, milestones, and renewals are settled." />
     @else
         @if($invoices->isNotEmpty())

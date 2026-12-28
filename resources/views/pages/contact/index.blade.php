@@ -15,8 +15,8 @@
                 'answer' => 'Yes. Mutual Non-Disclosure Agreements (NDAs) are available on request before any architectural documents or proprietary workflows are shared.',
             ],
             (object)[
-                'question' => 'Do you work with international clients outside West Bengal and India?',
-                'answer' => 'Yes. Alongside our primary engineering hub in Ranaghat (West Bengal) and Bengaluru, we serve clients across the UAE, UK, Australia, and North America.',
+                'question' => 'Do you work with clients outside West Bengal and India?',
+                'answer' => 'Yes. From our primary office in Ranaghat, West Bengal, India, we deliver remote engineering and digital services to clients across India, the UAE, UK, Australia, and North America.',
             ],
         ])->merge($faqs ?? collect())->take(5);
 
@@ -61,8 +61,8 @@
         ];
     @endphp
 
-    <x-slot:title>{{ $seo['title'] ?? 'Contact Us — Global Offices & Project Enquiry | Tech Googly' }}</x-slot:title>
-    <x-slot:metaDescription>{{ $seo['description'] ?? 'Connect with Tech Googly across our primary office in Ranaghat (West Bengal) and international locations in Bengaluru, Dubai, London, and Sydney.' }}</x-slot:metaDescription>
+    <x-slot:title>{{ $seo['title'] ?? 'Contact Us — Office & Project Enquiry | Tech Googly' }}</x-slot:title>
+    <x-slot:metaDescription>{{ $seo['description'] ?? 'Connect with Tech Googly at our primary office in Ranaghat, West Bengal, India. Serving clients across India and worldwide.' }}</x-slot:metaDescription>
     <x-slot:canonical>{{ $pageUrl }}</x-slot:canonical>
 
     @push('schema')
@@ -288,10 +288,10 @@
                     <span class="w-6 h-0.5 rounded-full bg-[#F4511E]"></span>
                 </div>
                 <h2 class="text-2xl sm:text-4xl font-extrabold text-[#0B1F3A]">
-                    International <span class="text-[#F4511E]">Office Locations</span>
+                    Primary Office &amp; <span class="text-[#F4511E]">Service Coverage</span>
                 </h2>
                 <p class="text-sm sm:text-base text-[#667085]">
-                    Headquartered in Ranaghat, West Bengal, with confirmed regional offices across India, UAE, the United Kingdom, Australia, and the United States.
+                    Headquartered in Ranaghat, West Bengal, India, delivering remote digital, software, and AI solutions across India and international markets.
                 </p>
             </div>
 

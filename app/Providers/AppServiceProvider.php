@@ -11,6 +11,7 @@ use App\Models\Domain;
 use App\Models\Expense;
 use App\Models\HostingService;
 use App\Models\MaintenanceContract;
+use App\Models\PartnerCommission;
 use App\Models\Project;
 use App\Models\RecurringExpense;
 use App\Models\ServiceRenewal;
@@ -26,6 +27,7 @@ use App\Policies\DomainPolicy;
 use App\Policies\ExpensePolicy;
 use App\Policies\HostingServicePolicy;
 use App\Policies\MaintenanceContractPolicy;
+use App\Policies\PartnerCommissionPolicy;
 use App\Policies\ProjectPolicy;
 use App\Policies\RecurringExpensePolicy;
 use App\Policies\ServiceRenewalPolicy;
@@ -65,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Expense::class, ExpensePolicy::class);
         Gate::policy(VendorBill::class, VendorBillPolicy::class);
         Gate::policy(RecurringExpense::class, RecurringExpensePolicy::class);
+        Gate::policy(PartnerCommission::class, PartnerCommissionPolicy::class);
 
         Gate::before(function ($user, string $ability) {
             if (method_exists($user, 'isAdmin') && $user->isAdmin() && $user->isActiveAccount()) {

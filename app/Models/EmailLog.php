@@ -18,6 +18,7 @@ class EmailLog extends Model
         'subject',
         'html_body',
         'text_body',
+        'encrypted_credential_payload',
         'status',
         'attempts',
         'provider',
@@ -33,10 +34,15 @@ class EmailLog extends Model
         'failed_at',
     ];
 
+    protected $hidden = [
+        'encrypted_credential_payload',
+    ];
+
     protected $casts = [
         'cc_emails' => 'array',
         'bcc_emails' => 'array',
         'provider_response' => 'array',
+        'encrypted_credential_payload' => 'encrypted:array',
         'attempts' => 'integer',
         'provider_http_status' => 'integer',
         'queued_at' => 'datetime',

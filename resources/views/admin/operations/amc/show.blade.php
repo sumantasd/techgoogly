@@ -30,5 +30,7 @@
             <div class="sm:col-span-2"><span class="text-slate-400 block mb-1">Scope Summary:</span><div class="text-slate-700 whitespace-pre-line">{{ $amc->scope_summary }}</div></div>
         @endif
     </div>
+
+    @include('admin.operations.partials.service-billing-history', ['serviceModel' => $amc])
 </div>
 @endsection

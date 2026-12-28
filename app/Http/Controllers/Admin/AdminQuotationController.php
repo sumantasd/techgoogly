@@ -47,9 +47,12 @@ class AdminQuotationController extends Controller
 
         $customers = Customer::where('status', 'active')->orderBy('company_name')->get(['id', 'customer_code', 'company_name', 'contact_name']);
         $projects = Project::orderBy('title')->get(['id', 'project_code', 'title', 'customer_id']);
+        $partners = \App\Models\ChannelPartner::where('status', 'active')
+            ->orderBy('company_name')
+            ->get(['id', 'partner_code', 'company_name', 'contact_name', 'status', 'commission_type', 'commission_rate', 'commission_calculation_basis']);
         $nextQuotationNumber = Quotation::generateNumber();
 
-        return view('admin.finance.quotations.create', compact('customers', 'projects', 'nextQuotationNumber'));
+        return view('admin.finance.quotations.create', compact('customers', 'projects', 'partners', 'nextQuotationNumber'));
     }
 
     public function store(Request $request, FinancialCalculationService $calc)
@@ -84,6 +87,12 @@ class AdminQuotationController extends Controller
                 'terms_conditions' => $data['terms_conditions'] ?? null,
                 'customer_notes' => $data['customer_notes'] ?? null,
                 'internal_notes' => $data['internal_notes'] ?? null,
+                'partner_commission_enabled' => $data['partner_commission_enabled'],
+                'commission_partner_id' => $data['commission_partner_id'] ?? null,
+                'commission_type' => $data['commission_type'] ?? null,
+                'commission_value' => $data['commission_value'] ?? null,
+                'commission_basis' => $data['commission_basis'] ?? null,
+                'commission_notes' => $data['commission_notes'] ?? null,
                 'status' => 'draft',
             ]);
 
@@ -96,6 +105,22 @@ class AdminQuotationController extends Controller
 
         ActivityLog::record('quotation_created', 'finance', "Created quotation {$quotation->quotation_number}", $quotation);
 
+        $quotation->loadMissing('customer');
+        if ($quotation->customer?->email) {
+            app(\App\Services\Email\TransactionalEmailService::class)->queueEventEmail(
+                'quotation_created',
+                $quotation->customer->email,
+                $quotation->customer->contact_name ?: ($quotation->customer->company_name ?? 'Customer'),
+                [
+                    'quote_number' => $quotation->quotation_number,
+                    'cta_text' => 'View Quotations',
+                    'cta_url' => route('client.quotations.index'),
+                ],
+                'quotation-created:' . $quotation->id,
+                $quotation
+            );
+        }
+
         return redirect()->route('admin.quotations.show', $quotation)->with('success', "Quotation {$quotation->quotation_number} created.");
     }
 
@@ -103,7 +128,7 @@ class AdminQuotationController extends Controller
     {
         $this->authorize('view', $quotation);
 
-        $quotation->load(['customer', 'project', 'convertedProject', 'creator', 'responder', 'approver', 'items', 'invoice', 'invoices.projectMilestone']);
+        $quotation->load(['customer', 'project', 'convertedProject', 'commissionPartner', 'creator', 'responder', 'approver', 'items', 'invoice', 'invoices.projectMilestone']);
         $activities = ActivityLog::with('user')
             ->where('subject_type', $quotation->getMorphClass())
             ->where('subject_id', $quotation->id)
@@ -122,8 +147,11 @@ class AdminQuotationController extends Controller
 
         $customers = Customer::where('status', 'active')->orderBy('company_name')->get(['id', 'customer_code', 'company_name', 'contact_name']);
         $projects = Project::orderBy('title')->get(['id', 'project_code', 'title', 'customer_id']);
+        $partners = \App\Models\ChannelPartner::where('status', 'active')
+            ->orderBy('company_name')
+            ->get(['id', 'partner_code', 'company_name', 'contact_name', 'status', 'commission_type', 'commission_rate', 'commission_calculation_basis']);
 
-        return view('admin.finance.quotations.edit', compact('quotation', 'customers', 'projects'));
+        return view('admin.finance.quotations.edit', compact('quotation', 'customers', 'projects', 'partners'));
     }
 
     public function update(Request $request, Quotation $quotation, FinancialCalculationService $calc)
@@ -157,6 +185,12 @@ class AdminQuotationController extends Controller
                 'terms_conditions' => $data['terms_conditions'] ?? null,
                 'customer_notes' => $data['customer_notes'] ?? null,
                 'internal_notes' => $data['internal_notes'] ?? null,
+                'partner_commission_enabled' => $data['partner_commission_enabled'],
+                'commission_partner_id' => $data['commission_partner_id'] ?? null,
+                'commission_type' => $data['commission_type'] ?? null,
+                'commission_value' => $data['commission_value'] ?? null,
+                'commission_basis' => $data['commission_basis'] ?? null,
+                'commission_notes' => $data['commission_notes'] ?? null,
             ]);
 
             $quotation->items()->delete();
@@ -283,7 +317,7 @@ class AdminQuotationController extends Controller
         $this->authorize('convert', $quotation);
         abort_unless($quotation->canConvertToProject(), 403, 'This quotation is not eligible for project conversion.');
 
-        $quotation->load(['customer', 'items']);
+        $quotation->load(['customer', 'items', 'commissionPartner']);
         $services = \App\Models\Service::orderBy('title')->get(['id', 'title']);
         $staffUsers = \App\Models\User::whereHas('roles', fn ($q) => $q->whereIn('slug', ['admin', 'project_manager', 'developer', 'designer']))
             ->where('is_active', true)
@@ -334,7 +368,9 @@ class AdminQuotationController extends Controller
 
     private function validateQuotation(Request $request): array
     {
-        return $request->validate([
+        $enabled = $request->boolean('partner_commission_enabled');
+
+        $rules = [
             'prefix' => ['nullable', 'string', 'max:10'],
             'customer_id' => ['required', Rule::exists('customers', 'id')],
             'project_id' => ['nullable', Rule::exists('projects', 'id')],
@@ -350,11 +386,37 @@ class AdminQuotationController extends Controller
             'terms_conditions' => ['nullable', 'string', 'max:5000'],
             'customer_notes' => ['nullable', 'string', 'max:2000'],
             'internal_notes' => ['nullable', 'string', 'max:2000'],
+            'partner_commission_enabled' => ['nullable', 'boolean'],
+            'commission_partner_id' => $enabled
+                ? ['required', Rule::exists('channel_partners', 'id')->where('status', 'active')]
+                : ['nullable'],
+            'commission_type' => $enabled
+                ? ['required', Rule::in(['percentage', 'fixed'])]
+                : ['nullable'],
+            'commission_value' => $enabled
+                ? ['required', 'numeric', 'min:0.01', $request->input('commission_type') === 'percentage' ? 'max:100' : 'max:9999999.99']
+                : ['nullable'],
+            'commission_basis' => $enabled
+                ? ['required', Rule::in(['invoice_total', 'collected_amount'])]
+                : ['nullable'],
+            'commission_notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.item_name' => ['required', 'string', 'max:255'],
             'items.*.description' => ['nullable', 'string', 'max:1000'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
-        ]);
+        ];
+
+        $validated = $request->validate($rules);
+        $validated['partner_commission_enabled'] = $enabled;
+        if (!$enabled) {
+            $validated['commission_partner_id'] = null;
+            $validated['commission_type'] = null;
+            $validated['commission_value'] = null;
+            $validated['commission_basis'] = null;
+            $validated['commission_notes'] = null;
+        }
+
+        return $validated;
     }
 }

@@ -127,22 +127,107 @@ class RazorpayGatewayAdapter implements PaymentGatewayAdapterInterface
     {
         $event = (string) ($payload['event'] ?? '');
         $entity = $payload['payload']['payment']['entity'] ?? [];
+        $orderEntity = $payload['payload']['order']['entity'] ?? [];
 
         $status = match ($event) {
             'payment.captured', 'order.paid' => 'captured',
             'payment.authorized' => 'authorized',
             'payment.failed' => 'failed',
             'refund.processed' => 'refunded',
-            default => (string) ($entity['status'] ?? 'pending'),
+            default => (string) ($entity['status'] ?? $orderEntity['status'] ?? 'pending'),
         };
+
+        $orderId = $entity['order_id'] ?? $orderEntity['id'] ?? null;
+        $paymentId = $entity['id'] ?? null;
+        $amountPaise = $entity['amount'] ?? $orderEntity['amount_paid'] ?? $orderEntity['amount'] ?? null;
 
         return [
             'event' => $event,
-            'gateway_order_id' => isset($entity['order_id']) ? (string) $entity['order_id'] : null,
-            'gateway_payment_id' => isset($entity['id']) ? (string) $entity['id'] : null,
+            'gateway_order_id' => $orderId !== null ? (string) $orderId : null,
+            'gateway_payment_id' => $paymentId !== null ? (string) $paymentId : null,
             'status' => $status,
-            'amount_paise' => isset($entity['amount']) ? (int) $entity['amount'] : null,
+            'amount_paise' => $amountPaise !== null ? (int) $amountPaise : null,
         ];
+    }
+
+    /**
+     * Fetch a single payment from Razorpay API for server-side verification/reconciliation.
+     */
+    public function fetchPayment(PaymentGatewayConfig $config, string $paymentId): ?array
+    {
+        $creds = $config->credentials ?? [];
+        $keyId = trim((string) ($creds['key_id'] ?? ''));
+        $keySecret = trim((string) ($creds['key_secret'] ?? ''));
+
+        if ($keyId === '' || $keySecret === '' || trim($paymentId) === '') {
+            return null;
+        }
+
+        $response = Http::withBasicAuth($keyId, $keySecret)
+            ->acceptJson()
+            ->timeout(15)
+            ->get("https://api.razorpay.com/v1/payments/{$paymentId}");
+
+        if (!$response->successful()) {
+            return null;
+        }
+
+        $body = $response->json();
+        if (!is_array($body) || empty($body['id'])) {
+            return null;
+        }
+
+        return [
+            'id' => (string) $body['id'],
+            'order_id' => isset($body['order_id']) ? (string) $body['order_id'] : null,
+            'status' => (string) ($body['status'] ?? ''),
+            'amount_paise' => isset($body['amount']) ? (int) $body['amount'] : null,
+            'currency' => strtoupper((string) ($body['currency'] ?? '')),
+            'method' => isset($body['method']) ? (string) $body['method'] : null,
+            'error_description' => $body['error_description'] ?? $body['error_reason'] ?? null,
+            'raw' => $body,
+        ];
+    }
+
+    /**
+     * Fetch all payments attempted for a Razorpay order for reconciliation.
+     *
+     * @return array<int, array>
+     */
+    public function fetchOrderPayments(PaymentGatewayConfig $config, string $orderId): array
+    {
+        $creds = $config->credentials ?? [];
+        $keyId = trim((string) ($creds['key_id'] ?? ''));
+        $keySecret = trim((string) ($creds['key_secret'] ?? ''));
+
+        if ($keyId === '' || $keySecret === '' || trim($orderId) === '') {
+            return [];
+        }
+
+        $response = Http::withBasicAuth($keyId, $keySecret)
+            ->acceptJson()
+            ->timeout(15)
+            ->get("https://api.razorpay.com/v1/orders/{$orderId}/payments");
+
+        if (!$response->successful()) {
+            return [];
+        }
+
+        $items = $response->json('items');
+        if (!is_array($items)) {
+            return [];
+        }
+
+        return array_values(array_map(fn (array $item) => [
+            'id' => (string) ($item['id'] ?? ''),
+            'order_id' => isset($item['order_id']) ? (string) $item['order_id'] : $orderId,
+            'status' => (string) ($item['status'] ?? ''),
+            'amount_paise' => isset($item['amount']) ? (int) $item['amount'] : null,
+            'currency' => strtoupper((string) ($item['currency'] ?? '')),
+            'method' => isset($item['method']) ? (string) $item['method'] : null,
+            'error_description' => $item['error_description'] ?? $item['error_reason'] ?? null,
+            'raw' => $item,
+        ], $items));
     }
 
     public function initiateRefund(PaymentGatewayConfig $config, PaymentGatewayTransaction $txn, PaymentRefund $refund): array

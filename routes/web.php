@@ -11,6 +11,14 @@ use App\Http\Controllers\Admin\AdminProfileController;
 Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
 
+// Legal & Policy Pages
+Route::get('/privacy-policy', [PublicController::class, 'legal'])->defaults('type', 'privacy')->name('legal.privacy');
+Route::get('/terms-and-conditions', [PublicController::class, 'legal'])->defaults('type', 'terms')->name('legal.terms');
+Route::get('/return-and-refund-policy', [PublicController::class, 'legal'])->defaults('type', 'refund')->name('legal.refund');
+Route::get('/cancellation-policy', [PublicController::class, 'legal'])->defaults('type', 'cancellation')->name('legal.cancellation');
+Route::get('/disclaimer', [PublicController::class, 'legal'])->defaults('type', 'disclaimer')->name('legal.disclaimer');
+Route::get('/cookie-policy', [PublicController::class, 'legal'])->defaults('type', 'cookies')->name('legal.cookies');
+
 // Work & Case Studies (4 Pages + Project Detail)
 Route::get('/work', [PublicController::class, 'work'])->name('work.index');
 Route::get('/work/case-studies', [PublicController::class, 'workCaseStudies'])->name('work.case-studies');
@@ -133,10 +141,61 @@ Route::prefix('partner')->middleware(['auth', 'role:partner'])->name('partner.')
     Route::get('/customers/create', [\App\Http\Controllers\Partner\PartnerCustomerController::class, 'create'])->name('customers.create');
     Route::post('/customers', [\App\Http\Controllers\Partner\PartnerCustomerController::class, 'store'])->name('customers.store');
     Route::get('/customers/{customer}', [\App\Http\Controllers\Partner\PartnerCustomerController::class, 'show'])->name('customers.show');
+
+    // Customer Financial History (Read-Only)
+    Route::get('/invoices/{invoice}', [\App\Http\Controllers\Partner\PartnerFinanceController::class, 'showInvoice'])->name('invoices.show');
+    Route::get('/invoices/{invoice}/pdf', [\App\Http\Controllers\Partner\PartnerFinanceController::class, 'invoicePdf'])->name('invoices.pdf');
+    Route::post('/invoices/{invoice}/pay', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'payInvoice'])->name('invoices.pay');
+    Route::get('/receipts/{receipt}', [\App\Http\Controllers\Partner\PartnerFinanceController::class, 'showReceipt'])->name('receipts.show');
+    Route::get('/receipts/{receipt}/pdf', [\App\Http\Controllers\Partner\PartnerFinanceController::class, 'receiptPdf'])->name('receipts.pdf');
+    Route::get('/projects', [\App\Http\Controllers\Partner\PartnerProjectController::class, 'index'])->name('projects.index');
+    Route::get('/projects/{project}', [\App\Http\Controllers\Partner\PartnerProjectController::class, 'show'])->name('projects.show');
+    Route::get('/milestones', [\App\Http\Controllers\Partner\PartnerProjectController::class, 'milestones'])->name('milestones.index');
+    Route::get('/project-progress', [\App\Http\Controllers\Partner\PartnerProjectController::class, 'progress'])->name('projects.progress');
+
+    // Services & Partner-Initiated Renewals
+    Route::get('/services', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'index'])->name('services.index');
+    Route::get('/services/{customerId}/{type}/{id}', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'show'])->name('services.show');
+    Route::post('/services/{customerId}/{type}/{id}/renew', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'initiateServiceRenewal'])->name('services.renew');
+    Route::get('/renewals', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'renewals'])->name('services.renewals');
+    Route::post('/renewals/{renewal}/pay', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'initiateRenewal'])->name('renewals.pay');
+    Route::get('/payments/checkout/{transaction}', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'checkout'])->name('payments.checkout');
+    Route::match(['get', 'post'], '/payments/callback/{transaction}', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'callback'])->name('payments.callback');
+    Route::post('/payments/cancel/{transaction}', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'cancel'])->name('payments.cancel');
+    Route::post('/payments/reconcile/{transaction}', [\App\Http\Controllers\Partner\PartnerServiceController::class, 'reconcile'])->name('payments.reconcile');
+
+    // Finance & Commission
+    Route::get('/commissions', [\App\Http\Controllers\Partner\PartnerCommissionController::class, 'index'])->name('commissions.index');
+    Route::get('/payouts', [\App\Http\Controllers\Partner\PartnerCommissionController::class, 'payouts'])->name('commissions.payouts');
+    Route::get('/outstanding-balance', [\App\Http\Controllers\Partner\PartnerCommissionController::class, 'outstanding'])->name('commissions.outstanding');
+
+    // Support & Notifications
+    Route::get('/tickets', [\App\Http\Controllers\Partner\PartnerSupportController::class, 'index'])->name('tickets.index');
+    Route::get('/tickets/create', [\App\Http\Controllers\Partner\PartnerSupportController::class, 'create'])->name('tickets.create');
+    Route::post('/tickets', [\App\Http\Controllers\Partner\PartnerSupportController::class, 'store'])->name('tickets.store');
+    Route::get('/tickets/{ticket}', [\App\Http\Controllers\Partner\PartnerSupportController::class, 'show'])->name('tickets.show');
+    Route::post('/tickets/{ticket}/reply', [\App\Http\Controllers\Partner\PartnerSupportController::class, 'reply'])->name('tickets.reply');
+    Route::get('/tickets/attachments/{attachment}/download', [\App\Http\Controllers\Partner\PartnerSupportController::class, 'downloadAttachment'])->name('tickets.attachments.download');
+    Route::get('/notifications', [\App\Http\Controllers\Partner\PartnerSupportController::class, 'notifications'])->name('notifications.index');
+
+    // Partner KYC
+    Route::get('/kyc', [\App\Http\Controllers\Partner\PartnerKycController::class, 'index'])->name('kyc.index');
+    Route::get('/kyc/submit', [\App\Http\Controllers\Partner\PartnerKycController::class, 'submit'])->name('kyc.submit');
+    Route::post('/kyc', [\App\Http\Controllers\Partner\PartnerKycController::class, 'save'])->name('kyc.save');
+    Route::get('/kyc/history', [\App\Http\Controllers\Partner\PartnerKycController::class, 'history'])->name('kyc.history');
+    Route::get('/kyc/documents/{document}/download', [\App\Http\Controllers\Partner\PartnerKycController::class, 'downloadDocument'])->name('kyc.documents.download');
+
+    Route::get('/profile', [\App\Http\Controllers\Partner\PartnerProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile', [\App\Http\Controllers\Partner\PartnerProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/password', [\App\Http\Controllers\Partner\PartnerProfileController::class, 'updatePassword'])->name('profile.password');
 });
 
-// Public Payment Gateway Webhooks (Signature-Verified, CSRF-Exempt)
+// Public Payment Gateway & Email Webhooks (Signature-Verified, CSRF-Exempt)
 Route::post('/webhooks/payments/{gateway}', [\App\Http\Controllers\Webhook\PaymentWebhookController::class, 'handle'])->name('webhooks.payments');
+
+Route::post('/webhooks/zoho-cpaas', [\App\Http\Controllers\Webhooks\ZohoCpaasWebhookController::class, 'handle'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+    ->name('webhooks.zoho_cpaas');
 
 // Admin Panel Routes
 Route::prefix('admin')->group(function () {
@@ -349,6 +408,7 @@ Route::prefix('admin')->group(function () {
             // Phase D: Central Payment Gateway, Transactions, Refunds, Fees & Milestones
             Route::get('/payment-gateway', [\App\Http\Controllers\Admin\AdminPaymentGatewayController::class, 'dashboard'])->middleware('permission:payments.view')->name('payment-gateway.dashboard');
             Route::get('/payment-gateway/transactions', [\App\Http\Controllers\Admin\AdminPaymentGatewayController::class, 'transactions'])->middleware('permission:payments.view')->name('payment-gateway.transactions');
+            Route::post('/payment-gateway/transactions/{transaction}/reconcile', [\App\Http\Controllers\Admin\AdminPaymentGatewayController::class, 'reconcileTransaction'])->middleware('permission:payments.verify')->name('payment-gateway.transactions.reconcile');
             Route::get('/payment-gateway/settings', [\App\Http\Controllers\Admin\AdminPaymentGatewayController::class, 'gatewaySettings'])->middleware('permission:payments.view')->name('payment-gateway.settings');
             Route::post('/payment-gateway/settings', [\App\Http\Controllers\Admin\AdminPaymentGatewayController::class, 'updateGatewaySettings'])->middleware('permission:payments.verify')->name('payment-gateway.settings.update');
             Route::post('/payment-gateway/settings/{config}/test', [\App\Http\Controllers\Admin\AdminPaymentGatewayController::class, 'testGateway'])->middleware('permission:payments.verify')->name('payment-gateway.settings.test');
@@ -412,6 +472,22 @@ Route::prefix('admin')->group(function () {
                 Route::get('/{recurringExpense}', [\App\Http\Controllers\Admin\AdminRecurringExpenseController::class, 'show'])->middleware('permission:expenses.view')->name('show');
                 Route::get('/{recurringExpense}/edit', [\App\Http\Controllers\Admin\AdminRecurringExpenseController::class, 'edit'])->middleware('permission:recurring_expenses.manage')->name('edit');
                 Route::put('/{recurringExpense}', [\App\Http\Controllers\Admin\AdminRecurringExpenseController::class, 'update'])->middleware('permission:recurring_expenses.manage')->name('update');
+            });
+
+            // Admin Partner Commissions & Payouts
+            Route::prefix('commissions')->name('commissions.')->group(function () {
+                Route::get('/dashboard', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'dashboard'])->middleware('permission:commissions.view')->name('dashboard');
+                Route::get('/', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'index'])->middleware('permission:commissions.view')->name('index');
+                Route::get('/create', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'create'])->middleware('permission:commissions.configure')->name('create');
+                Route::post('/', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'store'])->middleware('permission:commissions.configure')->name('store');
+                Route::get('/payouts', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'payouts'])->middleware('permission:commissions.view')->name('payouts');
+                Route::post('/payouts', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'storePayout'])->middleware('permission:commissions.payout')->name('payouts.store');
+                Route::get('/payouts/{payout}', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'showPayout'])->middleware('permission:commissions.view')->name('payouts.show');
+                Route::get('/reports', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'reports'])->middleware('permission:commissions.view')->name('reports');
+                Route::get('/{commission}', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'show'])->middleware('permission:commissions.view')->name('show');
+                Route::post('/{commission}/approve', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'approve'])->middleware('permission:commissions.approve')->name('approve');
+                Route::post('/{commission}/payable', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'markPayable'])->middleware('permission:commissions.approve')->name('payable');
+                Route::post('/{commission}/reject', [\App\Http\Controllers\Admin\AdminPartnerCommissionController::class, 'reject'])->middleware('permission:commissions.approve')->name('reject');
             });
         });
 

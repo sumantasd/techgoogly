@@ -8,5 +8,6 @@ return [
     'from_name' => env('ZOHO_CPAAS_FROM_NAME', 'Tech Googly Notifications'),
     'reply_to' => env('ZOHO_CPAAS_REPLY_TO', 'info@techgoogly.com'),
     'admin_alert_email' => env('ZOHO_CPAAS_ADMIN_ALERT_EMAIL', 'info@techgoogly.com'),
+    'webhook_key' => env('ZOHO_CPAAS_WEBHOOK_KEY', ''),
     'timeout' => (int) env('ZOHO_CPAAS_TIMEOUT', 30),
 ];

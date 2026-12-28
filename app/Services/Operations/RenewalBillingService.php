@@ -97,6 +97,40 @@ class RenewalBillingService
                 $locked
             );
 
+            if ($customer->email) {
+                $emailSvc = app(\App\Services\Email\TransactionalEmailService::class);
+                $emailSvc->queueEventEmail(
+                    'renewal_invoice',
+                    $customer->email,
+                    $customer->contact_name ?: ($customer->company_name ?? 'Customer'),
+                    [
+                        'invoice_number' => $invoice->invoice_number,
+                        'asset_name' => $serviceLabel,
+                        'amount' => $invoice->currency . ' ' . number_format((float) $invoice->grand_total, 2),
+                        'due_date' => $invoice->due_date?->format('d M Y') ?? '',
+                        'cta_text' => 'View & Pay Invoice',
+                        'cta_url' => route('client.invoices.show', $invoice),
+                    ],
+                    'renewal-invoice:' . $locked->id,
+                    $invoice
+                );
+
+                $emailSvc->queueEventEmail(
+                    'payment_due',
+                    $customer->email,
+                    $customer->contact_name ?: ($customer->company_name ?? 'Customer'),
+                    [
+                        'invoice_number' => $invoice->invoice_number,
+                        'amount' => $invoice->currency . ' ' . number_format((float) $invoice->grand_total, 2),
+                        'due_date' => $invoice->due_date?->format('d M Y') ?? '',
+                        'cta_text' => 'Pay Now',
+                        'cta_url' => route('client.invoices.show', $invoice),
+                    ],
+                    'payment-due:' . $invoice->id,
+                    $invoice
+                );
+            }
+
             return $invoice;
         });
     }

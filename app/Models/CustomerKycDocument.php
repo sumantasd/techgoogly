@@ -19,6 +19,7 @@ class CustomerKycDocument extends Model
     protected $fillable = [
         'kyc_profile_id',
         'customer_id',
+        'partner_id',
         'document_type',
         'original_name',
         'file_path',
@@ -44,6 +45,11 @@ class CustomerKycDocument extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(ChannelPartner::class, 'partner_id');
     }
 
     public function uploader(): BelongsTo

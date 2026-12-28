@@ -48,6 +48,12 @@ class Quotation extends Model
         'approval_notes',
         'rejection_reason',
         'converted_at',
+        'partner_commission_enabled',
+        'commission_partner_id',
+        'commission_type',
+        'commission_value',
+        'commission_basis',
+        'commission_notes',
     ];
 
     protected $casts = [
@@ -68,6 +74,8 @@ class Quotation extends Model
         'responded_at' => 'datetime',
         'approved_at' => 'datetime',
         'converted_at' => 'datetime',
+        'partner_commission_enabled' => 'boolean',
+        'commission_value' => 'decimal:2',
     ];
 
     public static function generateNumber(string $prefix = 'QTN'): string
@@ -99,6 +107,11 @@ class Quotation extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by_user_id');
+    }
+
+    public function commissionPartner(): BelongsTo
+    {
+        return $this->belongsTo(ChannelPartner::class, 'commission_partner_id');
     }
 
     public function convertedProject(): HasOne

@@ -122,8 +122,19 @@
             </div>
         </div>
 
-        {{-- STAGE 2 (Mobile): Accordion Navigation --}}
-        <nav aria-label="Mobile Footer Navigation" x-data="{ openCol: null }" class="lg:hidden space-y-2.5">
+        {{-- STAGE 2 (Mobile <768px): Accordion Navigation (5 CMS Columns + 6th Legal & Policies Column) --}}
+        @php
+            $legalMenuItems = [
+                ['label' => 'Privacy Policy', 'url' => route('legal.privacy')],
+                ['label' => 'Terms & Conditions', 'url' => route('legal.terms')],
+                ['label' => 'Return & Refund Policy', 'url' => route('legal.refund')],
+                ['label' => 'Cancellation Policy', 'url' => route('legal.cancellation')],
+                ['label' => 'Disclaimer', 'url' => route('legal.disclaimer')],
+                ['label' => 'Cookie Policy', 'url' => route('legal.cookies')],
+            ];
+            $legalColIndex = $footerColumns->count();
+        @endphp
+        <nav aria-label="Mobile Footer Navigation" x-data="{ openCol: null }" class="md:hidden space-y-2.5">
             @foreach($footerColumns as $colIndex => $col)
                 <div class="rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-xs">
                     <button type="button"
@@ -152,10 +163,34 @@
                     </ul>
                 </div>
             @endforeach
+
+            {{-- 6th Mobile Accordion: Legal & Policies --}}
+            <div class="rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-xs">
+                <button type="button"
+                        @click="openCol = openCol === {{ $legalColIndex }} ? null : {{ $legalColIndex }}"
+                        :aria-expanded="openCol === {{ $legalColIndex }} ? 'true' : 'false'"
+                        class="w-full px-4 py-3.5 flex items-center justify-between text-left text-sm font-extrabold text-[#0B1B3A]">
+                    <span>Legal &amp; Policies</span>
+                    <svg class="w-4 h-4 text-slate-400 transition-transform duration-200"
+                         :class="openCol === {{ $legalColIndex }} ? 'rotate-180 text-[#F4511E]' : ''"
+                         fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <ul x-show="openCol === {{ $legalColIndex }}" x-cloak class="px-4 pb-3.5 pt-1 space-y-2 text-[13px] text-slate-600 font-medium border-t border-slate-100">
+                    @foreach($legalMenuItems as $lItem)
+                        <li>
+                            <a href="{{ $lItem['url'] }}" class="block py-1 hover:text-[#F4511E] transition-colors">
+                                {{ $lItem['label'] }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
         </nav>
 
-        {{-- STAGE 2 (Desktop): Five Navigation Columns (Unchanged) --}}
-        <nav aria-label="Footer Navigation" class="hidden lg:grid lg:grid-cols-5 lg:gap-x-0 lg:divide-x lg:divide-slate-200/75 items-start">
+        {{-- STAGE 2 (Tablet 768px-1023px & Desktop >=1024px): Six Balanced Navigation Columns --}}
+        <nav aria-label="Footer Navigation" class="hidden md:grid md:grid-cols-3 md:gap-y-8 md:gap-x-6 lg:grid-cols-6 lg:gap-x-0 lg:gap-y-0 lg:divide-x lg:divide-slate-200/75 items-start">
             @if($footerColumns->isNotEmpty())
                 @foreach($footerColumns as $colIndex => $col)
                     @php
@@ -168,8 +203,8 @@
                             default => 'bg-violet-50 text-violet-600 border-violet-100',
                         };
                     @endphp
-                    <div class="space-y-4 {{ $colIndex > 0 ? 'lg:pl-7' : '' }} {{ $colIndex < $footerColumns->count() - 1 ? 'lg:pr-5' : '' }}">
-                        <div class="flex items-center gap-2.5">
+                    <div class="space-y-4 min-w-0 {{ $colIndex > 0 ? 'lg:pl-4 xl:pl-5' : '' }} lg:pr-3.5 xl:pr-4">
+                        <div class="flex items-center gap-2">
                             <span class="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 {{ $iconBoxClass }}" aria-hidden="true">
                                 @if($colKey === 'company')
                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
@@ -183,12 +218,12 @@
                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
                                 @endif
                             </span>
-                            <h3 class="text-[15px] font-extrabold text-[#0B1B3A] tracking-tight">
+                            <h3 class="text-[14px] xl:text-[15px] font-extrabold text-[#0B1B3A] tracking-tight truncate">
                                 {{ $col->label }}
                             </h3>
                         </div>
 
-                        <ul class="space-y-2.5 text-[14px] text-slate-600 font-medium">
+                        <ul class="space-y-2.5 text-[13px] xl:text-[13.5px] text-slate-600 font-medium">
                             @foreach($col->children as $item)
                                 @if($item->isPubliclyVisible())
                                     @php
@@ -204,9 +239,9 @@
                                            class="group inline-flex items-center gap-1.5 transition-colors duration-200 {{ $isLetsTalk ? 'font-bold text-[#F4511E] hover:text-[#D93D0E]' : 'hover:text-[#F4511E]' }}">
                                             <span class="group-hover:translate-x-0.5 transition-transform duration-200">{{ $item->label }}</span>
                                             @if($isCareers)
-                                                <span class="px-2 py-0.5 rounded-full bg-orange-100 text-[#F4511E] text-[10px] font-bold leading-none">Hiring</span>
+                                                <span class="px-2 py-0.5 rounded-full bg-orange-100 text-[#F4511E] text-[10px] font-bold leading-none shrink-0">Hiring</span>
                                             @elseif($isAiDev || $isLetsTalk)
-                                                <span class="text-[#F4511E] font-bold group-hover:translate-x-0.5 transition-transform duration-200">&rarr;</span>
+                                                <span class="text-[#F4511E] font-bold group-hover:translate-x-0.5 transition-transform duration-200 shrink-0">&rarr;</span>
                                             @endif
                                         </a>
                                     </li>
@@ -216,9 +251,9 @@
                     </div>
                 @endforeach
             @else
-                <div class="space-y-3">
-                    <h3 class="text-[15px] font-extrabold text-[#0B1B3A]">Company</h3>
-                    <ul class="space-y-2.5 text-[14px] text-slate-600 font-medium">
+                <div class="space-y-3 lg:pr-4">
+                    <h3 class="text-[14px] xl:text-[15px] font-extrabold text-[#0B1B3A]">Company</h3>
+                    <ul class="space-y-2.5 text-[13px] xl:text-[13.5px] text-slate-600 font-medium">
                         <li><a href="{{ route('company.index') }}" class="hover:text-[#F4511E] transition-colors">About Us</a></li>
                         <li><a href="{{ route('company.index') }}#approach" class="hover:text-[#F4511E] transition-colors">Our Approach</a></li>
                         <li><a href="{{ route('company.index') }}#team" class="hover:text-[#F4511E] transition-colors">Team</a></li>
@@ -227,6 +262,28 @@
                     </ul>
                 </div>
             @endif
+
+            {{-- 6th Column: Legal & Policies --}}
+            <div class="space-y-4 min-w-0 lg:pl-4 xl:pl-5">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 bg-slate-100 text-[#0B1B3A] border-slate-200" aria-hidden="true">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    </span>
+                    <h3 class="text-[14px] xl:text-[15px] font-extrabold text-[#0B1B3A] tracking-tight truncate">
+                        Legal &amp; Policies
+                    </h3>
+                </div>
+                <ul class="space-y-2.5 text-[13px] xl:text-[13.5px] text-slate-600 font-medium">
+                    @foreach($legalMenuItems as $lItem)
+                        <li>
+                            <a href="{{ $lItem['url'] }}"
+                               class="group inline-flex items-center gap-1.5 hover:text-[#F4511E] transition-colors duration-200">
+                                <span class="group-hover:translate-x-0.5 transition-transform duration-200">{{ $lItem['label'] }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
         </nav>
 
         {{-- STAGE 3: Premium Light Peach / Orange CTA Banner --}}
@@ -339,21 +396,13 @@
             </div>
         </div>
 
-        {{-- STAGE 5: Thin Divider + Final Copyright & Legal Row --}}
-        <div class="pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-slate-500">
-            <div class="text-center sm:text-left">
-                {!! $footerCopyright !!}
+        {{-- STAGE 5: Thin Divider + Balanced Copyright Bar (Legal links live in the 6th Mega-Menu column) --}}
+        <div class="pt-5 pb-1 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[13px] text-slate-500">
+            <div class="text-center sm:text-left font-medium text-[#0B1F3A]">
+                &copy; {{ date('Y') }} Tech Googly. All Rights Reserved.
             </div>
-            <div class="flex flex-wrap items-center justify-center gap-6 font-medium">
-                @if($legalLinks->isNotEmpty())
-                    @foreach($legalLinks as $l)
-                        <a href="{{ $l->resolved_url ?? $l->url ?? route('home') }}" class="hover:text-[#F4511E] transition-colors">{{ $l->label }}</a>
-                    @endforeach
-                @else
-                    <a href="{{ route('home') }}" class="hover:text-[#F4511E] transition-colors">Privacy Policy</a>
-                    <a href="{{ route('home') }}" class="hover:text-[#F4511E] transition-colors">Terms of Service</a>
-                    <a href="{{ route('home') }}" class="hover:text-[#F4511E] transition-colors">Security Standards</a>
-                @endif
+            <div class="text-center sm:text-right text-slate-500 font-medium">
+                Digital Technology &bull; AI &bull; Business Solutions
             </div>
         </div>
 

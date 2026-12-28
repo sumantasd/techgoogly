@@ -27,5 +27,7 @@
         <div><span class="text-slate-400">Renewal Price:</span> <strong class="font-mono text-[#0B1F3A]">{{ $integration->currency }} {{ number_format((float)$integration->renewal_price, 2) }} ({{ $integration->billing_cycle }})</strong></div>
         <div><span class="text-slate-400">Encrypted Credential:</span> <strong class="font-mono text-[#0B1F3A]">{{ $integration->credential_hint ? '••••••••' . $integration->credential_hint . ' (AES-Encrypted)' : 'Not configured' }}</strong></div>
     </div>
+
+    @include('admin.operations.partials.service-billing-history', ['serviceModel' => $integration])
 </div>
 @endsection

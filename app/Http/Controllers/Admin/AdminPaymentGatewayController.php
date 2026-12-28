@@ -89,6 +89,22 @@ class AdminPaymentGatewayController extends Controller
         return view('admin.finance.gateway.transactions', compact('transactions', 'customers', 'projects', 'categories'));
     }
 
+    public function reconcileTransaction(Request $request, PaymentGatewayTransaction $transaction, CentralPaymentService $paymentService)
+    {
+        $this->authorize('verify', new Payment());
+
+        $updated = $paymentService->reconcileTransaction($transaction, $request->user());
+
+        $message = match ($updated->status) {
+            'captured' => "Transaction {$updated->transaction_uid} confirmed as captured and settled against invoice {$updated->invoice?->invoice_number}.",
+            'failed' => "Transaction {$updated->transaction_uid} confirmed as failed by gateway: " . ($updated->failure_reason ?: 'Payment failed.'),
+            'abandoned' => "Transaction {$updated->transaction_uid} marked as abandoned ({$updated->failure_reason}).",
+            default => "Transaction {$updated->transaction_uid} is still pending at gateway.",
+        };
+
+        return back()->with($updated->status === 'captured' ? 'success' : ($updated->status === 'failed' ? 'error' : 'info'), $message);
+    }
+
     public function gatewaySettings()
     {
         $this->authorize('viewAny', Payment::class);

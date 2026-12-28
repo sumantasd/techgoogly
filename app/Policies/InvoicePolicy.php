@@ -32,6 +32,10 @@ class InvoicePolicy
         if ($user->isCustomer() && $user->customer !== null) {
             return (int) $invoice->customer_id === (int) $user->customer->id;
         }
+        if ($user->isPartner() && $user->channelPartner !== null) {
+            return $invoice->status !== 'draft'
+                && $user->channelPartner->activeCustomers()->where('customers.id', $invoice->customer_id)->exists();
+        }
         return false;
     }
 

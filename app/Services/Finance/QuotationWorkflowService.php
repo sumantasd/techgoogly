@@ -45,6 +45,23 @@ class QuotationWorkflowService
                 $locked
             );
 
+            $locked->loadMissing('customer');
+            if ($locked->customer?->email) {
+                app(\App\Services\Email\TransactionalEmailService::class)->queueEventEmail(
+                    'quotation_status_changed',
+                    $locked->customer->email,
+                    $locked->customer->contact_name ?: ($locked->customer->company_name ?? 'Customer'),
+                    [
+                        'quote_number' => $locked->quotation_number,
+                        'status' => ucfirst($decision),
+                        'cta_text' => 'View Quotation',
+                        'cta_url' => route('client.quotations.show', $locked),
+                    ],
+                    'quotation-status:' . $locked->id . ':' . $locked->status,
+                    $locked
+                );
+            }
+
             return $locked->fresh();
         });
     }
@@ -82,6 +99,23 @@ class QuotationWorkflowService
                 "Admin ({$admin->name}) manually approved quotation {$locked->quotation_number}",
                 $locked
             );
+
+            $locked->loadMissing('customer');
+            if ($locked->customer?->email) {
+                app(\App\Services\Email\TransactionalEmailService::class)->queueEventEmail(
+                    'quotation_status_changed',
+                    $locked->customer->email,
+                    $locked->customer->contact_name ?: ($locked->customer->company_name ?? 'Customer'),
+                    [
+                        'quote_number' => $locked->quotation_number,
+                        'status' => 'Approved by Admin',
+                        'cta_text' => 'View Quotation',
+                        'cta_url' => route('client.quotations.show', $locked),
+                    ],
+                    'quotation-status:' . $locked->id . ':admin_approved',
+                    $locked
+                );
+            }
 
             return $locked->fresh();
         });
@@ -121,10 +155,18 @@ class QuotationWorkflowService
                 ]);
             }
 
+            $commissionEnabled = (bool) $locked->partner_commission_enabled;
+
             $project = Project::create([
                 'project_code' => Project::generateCode(),
                 'customer_id' => $locked->customer_id,
                 'quotation_id' => $locked->id,
+                'partner_id' => $commissionEnabled ? $locked->commission_partner_id : null,
+                'partner_commission_enabled' => $commissionEnabled,
+                'commission_type' => $commissionEnabled ? $locked->commission_type : null,
+                'commission_rate' => $commissionEnabled ? $locked->commission_value : null,
+                'commission_calculation_basis' => $commissionEnabled ? $locked->commission_basis : null,
+                'commission_notes' => $commissionEnabled ? $locked->commission_notes : null,
                 'service_id' => $projectData['service_id'] ?? null,
                 'project_manager_id' => $projectData['project_manager_id'] ?? $actor->id,
                 'title' => trim((string) $projectData['title']),

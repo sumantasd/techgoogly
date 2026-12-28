@@ -57,8 +57,8 @@ class EmailSystemSeeder extends Seeder
                 [
                     'label' => $label,
                     'category' => $category,
-                    'is_enabled' => $implemented,
-                    'is_implemented' => $implemented,
+                    'is_enabled' => true,
+                    'is_implemented' => true,
                     'notify_customer' => $cust,
                     'notify_partner' => $partner,
                     'notify_admin' => $admin,

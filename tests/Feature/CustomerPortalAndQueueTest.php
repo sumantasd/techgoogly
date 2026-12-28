@@ -107,15 +107,20 @@ class CustomerPortalAndQueueTest extends TestCase
 
         $portalCust = Customer::where('email', 'meera@portalorg.test')->firstOrFail();
         $this->assertNotNull($portalCust->user_id);
-        $this->assertSame('invited', $portalCust->login_status);
+        $this->assertSame('active', $portalCust->login_status);
 
         $portalUser = User::findOrFail($portalCust->user_id);
         $this->assertSame('meera.portal@portalorg.test', $portalUser->email);
         $this->assertTrue(Hash::check($tempPassword, $portalUser->password));
         $this->assertNotSame($tempPassword, $portalUser->password);
 
-        // 4. Invitation created & email dispatched without plaintext password
-        $inv = UserInvitation::where('user_id', $portalUser->id)->latest('id')->firstOrFail();
+        // 4. Verify credential email dispatched, then issue invitation token & test setup-password flow
+        $credLog = EmailLog::where('event_key', 'account_credentials')
+            ->where('recipient_email', 'meera.portal@portalorg.test')
+            ->firstOrFail();
+        $this->assertSame('accepted', $credLog->status);
+
+        $inv = app(\App\Services\PortalInvitationService::class)->createAndSend($portalUser)['invitation'];
         $this->assertNull($inv->accepted_at);
 
         $inviteLog = EmailLog::where('event_key', 'account_invitation')

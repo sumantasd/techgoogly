@@ -11,11 +11,95 @@ use App\Models\ServiceRenewal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RenewalLifecycleService
 {
+    public const RENEWAL_WINDOW_DAYS = 60;
+
     public function __construct(private readonly RenewalBillingService $billing)
     {
+    }
+
+    /**
+     * Compute strict 60-calendar-day renewal eligibility for any time-based renewable service.
+     *
+     * @return array{
+     *   expiry_date: ?Carbon,
+     *   renewal_available_from: ?Carbon,
+     *   days_until_expiry: ?int,
+     *   days_until_window: ?int,
+     *   is_eligible: bool,
+     *   is_expired: bool,
+     * }
+     */
+    public function renewalEligibility(Model $service, ?Carbon $asOf = null): array
+    {
+        $tz = config('app.timezone', 'Asia/Kolkata');
+        $today = ($asOf ?? now($tz))->copy()->timezone($tz)->startOfDay();
+
+        $rawExpiry = $service instanceof MaintenanceContract
+            ? ($service->next_billing_date ?? $service->end_date)
+            : ($service->expiry_date ?? $service->next_billing_date ?? null);
+
+        if (!$rawExpiry) {
+            return [
+                'expiry_date' => null,
+                'renewal_available_from' => null,
+                'days_until_expiry' => null,
+                'days_until_window' => null,
+                'is_eligible' => false,
+                'is_expired' => false,
+            ];
+        }
+
+        $expiry = Carbon::parse($rawExpiry, $tz)->startOfDay();
+        $availableFrom = $expiry->copy()->subDays(self::RENEWAL_WINDOW_DAYS);
+        $daysUntilExpiry = (int) $today->diffInDays($expiry, false);
+        $daysUntilWindow = (int) $today->diffInDays($availableFrom, false);
+
+        return [
+            'expiry_date' => $expiry,
+            'renewal_available_from' => $availableFrom,
+            'days_until_expiry' => $daysUntilExpiry,
+            'days_until_window' => $daysUntilWindow,
+            'is_eligible' => $today->greaterThanOrEqualTo($availableFrom),
+            'is_expired' => $today->greaterThan($expiry),
+        ];
+    }
+
+    /**
+     * Enforce server-side that renewal/payment is only permitted within the 60-day window.
+     */
+    public function assertRenewalEligible(?Model $service, ?ServiceRenewal $renewal = null, ?Carbon $asOf = null): array
+    {
+        if ($renewal && ($renewal->payment_status === 'paid' || $renewal->status === 'renewed')) {
+            throw ValidationException::withMessages([
+                'renewal' => 'This renewal period has already been paid and renewed.',
+            ]);
+        }
+
+        if (!$service) {
+            return [
+                'expiry_date' => null,
+                'renewal_available_from' => null,
+                'days_until_expiry' => null,
+                'days_until_window' => null,
+                'is_eligible' => true,
+                'is_expired' => false,
+            ];
+        }
+
+        $eligibility = $this->renewalEligibility($service, $asOf);
+        if (!$eligibility['is_eligible']) {
+            $openDate = $eligibility['renewal_available_from']?->format('d M Y') ?? 'later';
+            $days = max(0, (int) ($eligibility['days_until_window'] ?? 0));
+            throw ValidationException::withMessages([
+                'renewal' => "Renewal is not yet open for this service. Renewal window opens on {$openDate} ({$days} day(s) remaining).",
+            ]);
+        }
+
+        return $eligibility;
     }
 
     public function computeNextPeriodEnd(Carbon $start, string $cycle): Carbon

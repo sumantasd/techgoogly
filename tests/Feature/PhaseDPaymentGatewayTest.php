@@ -97,6 +97,13 @@ class PhaseDPaymentGatewayTest extends TestCase
 
         Http::fake([
             'https://api.razorpay.com/v1/orders' => Http::response(['id' => 'order_rzp_001', 'amount' => 1000000], 200),
+            'https://api.razorpay.com/v1/payments/pay_rzp_001' => Http::response([
+                'id' => 'pay_rzp_001',
+                'order_id' => 'order_rzp_001',
+                'status' => 'captured',
+                'amount' => 1000000,
+                'currency' => 'INR',
+            ], 200),
             'https://api.razorpay.com/v1/payments/pay_rzp_001/refund' => Http::response(['id' => 'rfnd_001', 'status' => 'processed'], 200),
         ]);
 

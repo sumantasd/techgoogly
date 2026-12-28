@@ -37,6 +37,7 @@ class ChannelPartner extends Model
         'can_request_customer_login',
         'commission_type',
         'commission_rate',
+        'commission_calculation_basis',
         'commission_notes',
         'notes',
         'created_by',
@@ -95,5 +96,15 @@ class ChannelPartner extends Model
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class, 'partner_id');
+    }
+
+    public function commissions(): HasMany
+    {
+        return $this->hasMany(PartnerCommission::class, 'partner_id')->latest('id');
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(PartnerPayout::class, 'partner_id')->latest('payout_date');
     }
 }

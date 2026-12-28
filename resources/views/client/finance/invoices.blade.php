@@ -37,8 +37,16 @@
                                 <td class="px-4 py-3 font-extrabold text-[#F4511E]">{{ $inv->currency }} {{ number_format((float) $inv->balance_due, 2) }}</td>
                                 <td class="px-4 py-3"><x-client.status-badge :status="$inv->status" /></td>
                                 <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                                    @if(!in_array($inv->status, ['draft', 'paid', 'cancelled'], true) && (float) $inv->balance_due > 0)
+                                    @php
+                                        $isPayable = !in_array($inv->status, ['draft', 'paid', 'cancelled'], true) && (float) $inv->balance_due > 0;
+                                        $renElig = ($isPayable && $inv->serviceRenewal)
+                                            ? $lifecycle->renewalEligibility($inv->serviceRenewal->renewable)
+                                            : ['is_eligible' => true, 'renewal_available_from' => null];
+                                    @endphp
+                                    @if($isPayable && !empty($renElig['is_eligible']))
                                         <a href="{{ route('client.pay.invoice.preview', $inv) }}" class="px-3 py-1.5 rounded-lg bg-[#F4511E] text-white font-bold hover:bg-[#d94315]">Pay Now</a>
+                                    @elseif($isPayable && !empty($renElig['renewal_available_from']))
+                                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold">Opens {{ $renElig['renewal_available_from']->format('d M Y') }}</span>
                                     @endif
                                     <a href="{{ route('client.invoices.show', $inv) }}" class="px-3 py-1.5 rounded-lg border border-[#E8ECF3] text-[#0B1F3A] font-bold hover:bg-slate-50">View</a>
                                     <a href="{{ route('client.invoices.pdf', $inv) }}" class="px-3 py-1.5 rounded-lg border border-[#E8ECF3] text-[#0B1F3A] font-bold hover:bg-slate-50">PDF</a>

@@ -32,6 +32,9 @@ class PaymentPolicy
         if ($user->isCustomer() && $user->customer !== null) {
             return (int) $payment->customer_id === (int) $user->customer->id;
         }
+        if ($user->isPartner() && $user->channelPartner !== null) {
+            return $user->channelPartner->activeCustomers()->where('customers.id', $payment->customer_id)->exists();
+        }
         return false;
     }
 

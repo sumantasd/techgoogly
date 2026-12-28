@@ -69,6 +69,18 @@
                     <label class="block text-xs font-bold text-slate-600 mb-1">Description / Scope</label>
                     <textarea name="description" rows="2" class="w-full rounded-xl border border-[#E8ECF3] px-3 py-2 text-sm">{{ old('description', $quotation->customer_notes) }}</textarea>
                 </div>
+                <div class="sm:col-span-2 rounded-xl border border-[#E8ECF3] bg-[#F5F6FC] p-3.5 text-xs">
+                    <div class="font-bold text-[#0B1F3A] uppercase tracking-wider text-[10px]">Partner Commission Snapshot (Transferred from Quotation)</div>
+                    @if($quotation->partner_commission_enabled && $quotation->commissionPartner)
+                        <p class="mt-1 text-emerald-800 font-semibold">
+                            Enabled &bull; Partner: <strong>{{ $quotation->commissionPartner->company_name ?: $quotation->commissionPartner->contact_name }}</strong> ({{ $quotation->commissionPartner->partner_code }})
+                            &bull; {{ $quotation->commission_type === 'fixed' ? 'Fixed ₹' . number_format((float) $quotation->commission_value, 2) : number_format((float) $quotation->commission_value, 2) . '%' }}
+                            ({{ str_replace('_', ' ', (string) $quotation->commission_basis) }})
+                        </p>
+                    @else
+                        <p class="mt-1 text-slate-600 font-semibold">Disabled — No Partner Commission will be generated for this project.</p>
+                    @endif
+                </div>
             </div>
         </div>
 

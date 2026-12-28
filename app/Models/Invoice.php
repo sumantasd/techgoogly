@@ -129,6 +129,11 @@ class Invoice extends Model
         return $this->hasMany(Receipt::class)->latest('id');
     }
 
+    public function gatewayTransactions(): HasMany
+    {
+        return $this->hasMany(PaymentGatewayTransaction::class)->latest('id');
+    }
+
     public function isOverdue(): bool
     {
         return $this->due_date !== null

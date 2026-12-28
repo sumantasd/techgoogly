@@ -134,8 +134,22 @@
                     <x-client.status-badge :status="$ren->status" />
                 </div>
             @empty
-                <p class="text-xs text-slate-400 py-4 text-center">No upcoming service renewals.</p>
+                <p class="text-xs text-slate-400 py-4 text-center">No eligible upcoming service renewals.</p>
             @endforelse
+            @if(($scheduledRenewals ?? collect())->isNotEmpty())
+                <div class="pt-3 border-t border-[#E8ECF3] space-y-2">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Scheduled / Not Yet Open</div>
+                    @foreach($scheduledRenewals as $sRen)
+                        <div class="flex items-center justify-between gap-3 py-1.5 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-bold text-[#0B1F3A] truncate">{{ $sRen->service_name }}</div>
+                                <span class="text-[11px] text-slate-400">Expiry {{ $sRen->due_date?->format('d M Y') ?? '—' }} &bull; Opens {{ $sRen->due_date?->copy()->subDays(60)->format('d M Y') ?? '—' }}</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">Not Yet Open</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
         </div>
     </div>
 
@@ -168,7 +182,7 @@
             </div>
             @forelse($recentUpdates as $act)
                 <div class="py-2 border-b border-[#E8ECF3] last:border-0 text-xs">
-                    <div class="font-semibold text-[#0B1F3A]">{{ $act->description }}</div>
+                    <div class="font-semibold text-[#0B1F3A]">{{ $act->client_label ?? $act->description }}</div>
                     <div class="text-[11px] text-slate-400 mt-0.5">{{ $act->created_at?->diffForHumans() }}</div>
                 </div>
             @empty

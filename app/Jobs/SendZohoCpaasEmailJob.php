@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\ActivityLog;
 use App\Models\EmailLog;
+use App\Services\Email\AccountCredentialEmailService;
 use App\Services\Email\ZohoCpaasEmailService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,19 +46,29 @@ class SendZohoCpaasEmailJob implements ShouldQueue
             return;
         }
 
+        $sendHtmlBody = $log->html_body;
+        $sendTextBody = $log->text_body;
+        $credPayload = $log->encrypted_credential_payload;
+        if (is_array($credPayload) && !empty($credPayload['initial_password'])) {
+            $plainPwd = (string) $credPayload['initial_password'];
+            $sendHtmlBody = str_replace(AccountCredentialEmailService::PASSWORD_PLACEHOLDER, e($plainPwd), (string) $sendHtmlBody);
+            $sendTextBody = str_replace(AccountCredentialEmailService::PASSWORD_PLACEHOLDER, $plainPwd, (string) $sendTextBody);
+        }
+
         $result = $zoho->send([
             'to' => [['email' => $log->recipient_email, 'name' => $log->recipient_name]],
             'cc' => $log->cc_emails ?? [],
             'bcc' => $log->bcc_emails ?? [],
             'subject' => $log->subject,
-            'html_body' => $log->html_body,
-            'text_body' => $log->text_body,
+            'html_body' => $sendHtmlBody,
+            'text_body' => $sendTextBody,
             'attachments' => $this->attachments,
         ]);
 
         if ($result['accepted']) {
             $log->forceFill([
                 'status' => 'accepted',
+                'encrypted_credential_payload' => null,
                 'provider_request_id' => $result['request_id'],
                 'provider_http_status' => $result['http_status'],
                 'provider_response' => $result['response'],
@@ -87,6 +98,7 @@ class SendZohoCpaasEmailJob implements ShouldQueue
         if ($log && $log->status !== 'accepted') {
             $log->forceFill([
                 'status' => 'failed',
+                'encrypted_credential_payload' => null,
                 'error_message' => $exception->getMessage(),
                 'failed_at' => now(),
             ])->save();
