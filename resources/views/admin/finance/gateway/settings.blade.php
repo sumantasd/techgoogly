@@ -42,8 +42,13 @@
             </div>
 
             @foreach($gateways as $gw)
-                @php $masked = $gw->maskedCredentials(); @endphp
-                <div class="rounded-2xl border border-[#E8ECF3] p-5 space-y-4">
+                @php
+                    $masked = $gw->maskedCredentials();
+                    $badCreds = $gw->hasUndecryptableCredentials();
+                    $badWebhook = $gw->hasUndecryptableWebhookSecret();
+                    $safeWebhook = $gw->safeWebhookSecret();
+                @endphp
+                <div class="rounded-2xl border {{ ($badCreds || $badWebhook) ? 'border-amber-300 bg-amber-50/20' : 'border-[#E8ECF3]' }} p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
                             <h2 class="text-base font-extrabold text-[#0B1F3A]">{{ $gw->display_name }}</h2>
@@ -56,6 +61,12 @@
                             </select>
                         </div>
                     </div>
+
+                    @if($badCreds || $badWebhook)
+                        <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 font-semibold">
+                            {{ $gw->display_name }}: Stored {{ $badCreds && $badWebhook ? 'API credentials and webhook secret' : ($badCreds ? 'API credentials' : 'webhook secret') }} could not be decrypted with the current application key. Please re-enter the affected value(s) below and save.
+                        </div>
+                    @endif
 
                     @if($gw->gateway_code === 'razorpay')
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -86,7 +97,12 @@
                     @endif
 
                     <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Webhook Secret <span class="text-slate-400">({{ \App\Models\PaymentGatewayConfig::maskValue($gw->webhook_secret) }})</span></label>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                            Webhook Secret
+                            <span class="{{ $badWebhook ? 'text-amber-700' : 'text-slate-400' }}">
+                                ({{ $badWebhook ? 'Re-entry required' : \App\Models\PaymentGatewayConfig::maskValue($safeWebhook) }})
+                            </span>
+                        </label>
                         <input type="password" name="gateways[{{ $gw->gateway_code }}][webhook_secret]" placeholder="Leave blank to keep existing" class="w-full px-3 py-2 rounded-xl border border-[#E8ECF3] text-xs">
                     </div>
 

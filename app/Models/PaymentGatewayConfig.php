@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Crypt;
 
 class PaymentGatewayConfig extends Model
 {
@@ -51,9 +53,74 @@ class PaymentGatewayConfig extends Model
         return substr($value, 0, 3) . str_repeat('•', max(4, $len - 7)) . substr($value, -4);
     }
 
+    /**
+     * Safely decrypt the raw credentials payload without throwing DecryptException.
+     */
+    public function safeCredentials(): array
+    {
+        $raw = $this->getRawOriginal('credentials');
+        if ($raw === null || $raw === '') {
+            return [];
+        }
+
+        try {
+            $decoded = json_decode(Crypt::decryptString((string) $raw), true);
+            return is_array($decoded) ? $decoded : [];
+        } catch (DecryptException) {
+            return [];
+        }
+    }
+
+    /**
+     * Safely decrypt the raw webhook_secret payload without throwing DecryptException.
+     */
+    public function safeWebhookSecret(): ?string
+    {
+        $raw = $this->getRawOriginal('webhook_secret');
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString((string) $raw);
+        } catch (DecryptException) {
+            return null;
+        }
+    }
+
+    public function hasUndecryptableCredentials(): bool
+    {
+        $raw = $this->getRawOriginal('credentials');
+        if ($raw === null || $raw === '') {
+            return false;
+        }
+
+        try {
+            $decoded = json_decode(Crypt::decryptString((string) $raw), true);
+            return !is_array($decoded);
+        } catch (DecryptException) {
+            return true;
+        }
+    }
+
+    public function hasUndecryptableWebhookSecret(): bool
+    {
+        $raw = $this->getRawOriginal('webhook_secret');
+        if ($raw === null || $raw === '') {
+            return false;
+        }
+
+        try {
+            Crypt::decryptString((string) $raw);
+            return false;
+        } catch (DecryptException) {
+            return true;
+        }
+    }
+
     public function maskedCredentials(): array
     {
-        $creds = $this->credentials ?? [];
+        $creds = $this->safeCredentials();
         $masked = [];
         foreach ($creds as $key => $val) {
             $masked[$key] = is_string($val) ? static::maskValue($val) : '••••';

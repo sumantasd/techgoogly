@@ -135,31 +135,64 @@ class AdminPaymentGatewayController extends Controller
                     continue;
                 }
 
-                $existingCreds = $config->credentials ?? [];
-                $newCreds = $existingCreds;
-                foreach (($gwData['credentials'] ?? []) as $credKey => $credVal) {
-                    $trimmed = trim((string) $credVal);
-                    if ($trimmed !== '' && !str_contains($trimmed, '••')) {
-                        $newCreds[$credKey] = $trimmed;
-                    }
-                }
-
-                $webhookSecret = $config->webhook_secret;
-                $submittedWebhook = trim((string) ($gwData['webhook_secret'] ?? ''));
-                if ($submittedWebhook !== '' && !str_contains($submittedWebhook, '••')) {
-                    $webhookSecret = $submittedWebhook;
-                }
-
                 $isActive = $data['active_gateway'] === $code;
-
-                $config->update([
+                $updates = [
                     'is_active' => $isActive,
                     'is_enabled' => $isActive && $onlineEnabled,
                     'mode' => $gwData['mode'],
-                    'credentials' => $newCreds,
-                    'webhook_secret' => $webhookSecret,
                     'updated_by' => $request->user()->id,
-                ]);
+                ];
+
+                $credsUndecryptable = $config->hasUndecryptableCredentials();
+                $webhookUndecryptable = $config->hasUndecryptableWebhookSecret();
+
+                $submittedCreds = [];
+                foreach (($gwData['credentials'] ?? []) as $credKey => $credVal) {
+                    $trimmed = trim((string) $credVal);
+                    if ($trimmed !== '' && !str_contains($trimmed, '••')) {
+                        $submittedCreds[$credKey] = $trimmed;
+                    }
+                }
+                if ($submittedCreds !== []) {
+                    if ($credsUndecryptable) {
+                        $requiredKeys = $code === 'razorpay'
+                            ? ['key_id', 'key_secret']
+                            : ['merchant_id', 'salt_key'];
+                        $missing = array_diff($requiredKeys, array_keys($submittedCreds));
+                        if ($missing !== []) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "gateways.{$code}.credentials" => "{$config->display_name}: All required credentials (" . implode(', ', $requiredKeys) . ') must be re-entered together because the existing encrypted credentials cannot be decrypted.',
+                            ]);
+                        }
+                    }
+                    $updates['credentials'] = array_merge($config->safeCredentials(), $submittedCreds);
+                }
+
+                $submittedWebhook = trim((string) ($gwData['webhook_secret'] ?? ''));
+                if ($submittedWebhook !== '' && !str_contains($submittedWebhook, '••')) {
+                    $updates['webhook_secret'] = $submittedWebhook;
+                }
+
+                // If existing encrypted columns cannot be decrypted, bypass Eloquent's
+                // originalIsEquivalent() dirty check so valid updates do not trigger DecryptException.
+                if ($credsUndecryptable || $webhookUndecryptable) {
+                    $rawUpdates = [
+                        'is_active' => $isActive ? 1 : 0,
+                        'is_enabled' => ($isActive && $onlineEnabled) ? 1 : 0,
+                        'mode' => $gwData['mode'],
+                        'updated_by' => $request->user()->id,
+                        'updated_at' => now(),
+                    ];
+                    if (array_key_exists('credentials', $updates)) {
+                        $rawUpdates['credentials'] = \Illuminate\Support\Facades\Crypt::encryptString((string) json_encode($updates['credentials']));
+                    }
+                    if (array_key_exists('webhook_secret', $updates)) {
+                        $rawUpdates['webhook_secret'] = \Illuminate\Support\Facades\Crypt::encryptString((string) $updates['webhook_secret']);
+                    }
+                    DB::table('payment_gateway_configs')->where('id', $config->id)->update($rawUpdates);
+                } else {
+                    $config->update($updates);
+                }
             }
 
             ActivityLog::record(
@@ -175,6 +208,10 @@ class AdminPaymentGatewayController extends Controller
     public function testGateway(Request $request, PaymentGatewayConfig $config, PaymentGatewayManager $manager)
     {
         $this->authorize('verify', new Payment());
+
+        if ($config->hasUndecryptableCredentials()) {
+            return back()->with('error', "{$config->display_name}: Stored API credentials could not be decrypted with the current application key. Please re-enter them before testing.");
+        }
 
         $adapter = $manager->adapterFor($config->gateway_code);
         $result = $adapter->testConfiguration($config);
